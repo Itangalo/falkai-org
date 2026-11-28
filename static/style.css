@@ -457,8 +457,12 @@ h2 + .services-grid, .section-sub + .services-grid { margin-top: 2rem; }
 .service-card h3 { font-size: 1.05rem; margin-bottom: 0.5rem; }
 .service-card p { font-size: var(--fs-sm); color: var(--text-muted); }
 
+/* The whole card is clickable: the heading link is stretched over it. */
+.publication-card { position: relative; transition: border-color 0.2s, box-shadow 0.2s; }
+.publication-card:hover { border-color: var(--teal); box-shadow: var(--shadow); }
 .publication-card h3 a { color: var(--navy); border-bottom: 1px solid var(--teal); transition: color 0.2s; }
-.publication-card h3 a:hover { color: var(--teal); }
+.publication-card h3 a::after { content: ''; position: absolute; inset: 0; }
+.publication-card:hover h3 a { color: var(--teal); }
 
 /* Text with a column of big numbers: {% section "about" %} with {% facts %} */
 .about-inner, .contact-inner {
