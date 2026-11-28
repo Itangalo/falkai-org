@@ -37,7 +37,7 @@ Två små tillägg till vanlig Markdown:
 
 Externa länkar öppnas automatiskt i ny flik.
 
-Layouten väljs i frontmatter med `layout`: `page` (vanlig sida med mörkt sidhuvud – rubriker `##` blir egna avsnitt), `hero` (sidhuvud med etikett och ev. bild, som Medieklipp och CV), `home` (startsidan och `/en/`), `post` (sätts automatiskt i `src/blogg/`) eller `base` (bara meny och sidfot, som `/om/`). Bygget stoppar vid okänd layout eller sektion.
+Layouten väljs i frontmatter med `layout`: `page` (vanlig sida med mörkt sidhuvud – rubriker `##` blir egna avsnitt), `hero` (sidhuvud med etikett och ev. bild, som Medieklipp och CV), `home` (startsidan och `/en/` – `hero.photo: true` visar bilden i färg, annars får den sajtens blågrå ton), `post` (sätts automatiskt i `src/blogg/`) eller `base` (bara meny och sidfot, som `/om/`). Bygget stoppar vid okänd layout eller sektion.
 
 ## Vanliga uppgifter
 

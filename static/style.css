@@ -391,6 +391,9 @@ h4 { font-size: var(--fs-sm); font-weight: 600; color: var(--navy); }
   opacity: 0.9;
 }
 
+/* A photo of a person keeps its colors (hero.photo: true). */
+.hero-photo img { max-width: 400px; mix-blend-mode: normal; opacity: 1; }
+
 /* Page heroes with a background picture (/media/, /cv/) */
 .page-hero--image { position: relative; overflow: hidden; }
 .page-hero-bg { position: absolute; inset: 0; }

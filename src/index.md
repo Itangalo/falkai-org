@@ -13,8 +13,9 @@ hero:
       link: "#kontakt"
     - text: Mer om mig →
       link: /om/
-  image: falk.jpeg
-  image_alt: Geometrisk falk – symbol för Falk AI
+  image: johan-falk-talos.jpg
+  image_alt: Johan Falk
+  photo: true
 ---
 
 <!-- (ECHO 2026-11-28) Startsidan omgjord för AI-policy: texter, Scenario Lab och journalister först, skola nedtonad. -->

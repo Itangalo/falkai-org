@@ -12,7 +12,7 @@ layout: base
           {%- for b in (hero.buttons or [hero.button]) %}<a href="{{ b.link }}" class="{{ 'btn-primary' if loop.first else 'btn-secondary' }}">{{ b.text }}</a>{% endfor -%}
         </div>
       </div>
-      <div class="hero-image">
+      <div class="hero-image{% if hero.photo %} hero-photo{% endif %}">
         <img src="/images/{{ hero.image }}" alt="{{ hero.image_alt }}">
       </div>
     </div>
