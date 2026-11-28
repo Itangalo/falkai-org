@@ -1,0 +1,26 @@
+# Old addresses that should keep working. Each gets a small page that sends the visitor on.
+# "from" ending in .html becomes that file; "from" ending in / becomes a folder with index.html.
+
+# The main pages used to be .html files.
+- { from: /om.html, to: /om/ }
+- { from: /cv.html, to: /cv/ }
+- { from: /media.html, to: /media/ }
+- { from: /en.html, to: /en/ }
+- { from: /curriculum-vitae/, to: "/cv/#english" }
+
+# Link pages that used to be at the top level (their QR codes point here).
+- { from: /2026-05-06/, to: /p/2026-05-06/ }
+- { from: /etwinning-2026/, to: /p/etwinning-2026/ }
+
+# Moved elsewhere.
+- { from: /europe-2032/, to: "https://scenariolab.org/europe-2032/" }
+
+# Addresses from the old WordPress site.
+- { from: /kontakt/, to: "/#kontakt" }
+- { from: /ai-resurser/, to: /lanktips/ }
+- { from: /forelasningar-poddar-och-nyhetsinslag/, to: /media/ }
+- { from: /ai-for-nyborjare/, to: /bocker/ }
+- { from: /10-fragor-om-ai/, to: /bocker/ }
+- { from: /om-ai-och-unga-en-handbok-for-vuxna/, to: /bocker/ }
+- { from: /var-artificiella-framtid-ai-for-medborgare/, to: /bocker/ }
+- { from: /ai-de-stora-sammanhangen/, to: /varfor-ar-ai-viktigt/ }

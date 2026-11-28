@@ -1,0 +1,33 @@
+---
+permalink: /nav.js
+eleventyExcludeFromCollections: true
+---
+{% set navHtml %}{% include "nav.njk" %}{% endset %}
+// Menu for falkai.org. Generated from src/_data/site.yaml – edit the menu there, not here.
+// The site's own pages have the menu in their HTML; free-standing pages (for example /lyssna/)
+// have an empty <nav class="nav container"> that this script fills.
+(function () {
+  function init() {
+    var nav = document.querySelector('nav.nav');
+    if (!nav) return;
+    if (!nav.querySelector('.nav-links')) {
+      nav.outerHTML = {{ navHtml | trim | dump | safe }};
+      nav = document.querySelector('nav.nav');
+    }
+    var toggle = nav.querySelector('.nav-toggle');
+    if (!toggle) return;
+    toggle.addEventListener('click', function () {
+      var open = nav.classList.toggle('nav--open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      toggle.setAttribute('aria-label', open ? 'Stäng menyn' : 'Öppna menyn');
+    });
+    nav.querySelectorAll('.nav-links a').forEach(function (link) {
+      link.addEventListener('click', function () {
+        nav.classList.remove('nav--open');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-label', 'Öppna menyn');
+      });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();

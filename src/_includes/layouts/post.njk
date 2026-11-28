@@ -1,0 +1,17 @@
+---
+layout: base
+---
+  <section class="page-header">
+    <div class="container">
+      <h1>{{ title }}</h1>
+      <p>{{ page.date | svDate }}{% if imported %} &middot; Ursprungligen publicerat på Falk AI:s tidigare webbplats.{% endif %}</p>
+    </div>
+  </section>
+
+  <main class="page-content">
+    <div class="container">
+      <article class="content-section article-body">
+{{ content | safe }}
+      </article>
+    </div>
+  </main>

@@ -1,0 +1,46 @@
+# Settings shared by every page: name, menu, footer and contact details.
+# The menu is also used by /nav.js, which the free-standing pages in static/ (for example /lyssna/) load.
+
+title: Falk AI
+url: https://falkai.org
+email: johan@falkai.org
+phone: 070-424 90 58
+phone_intl: +46 70-424 90 58
+phone_link: "+46704249058"
+footer: © 2026 Johan Falk · Falk AI · Org.nr 559507-3908
+photos: https://www.dropbox.com/scl/fo/gepoi703bk89acgrvpe7z/ACJn73s-A_na-qWvBqYVdLM?rlkey=g823ehehicxn63igiby6kkh7f&dl=0
+
+menu:
+  - text: Tjänster
+    link: /#tjanster
+  - text: Om mig
+    link: /om/
+  - text: Böcker
+    link: /bocker/
+  - text: Medieklipp
+    link: /media/
+  - text: Verktyg
+    link: /verktygslada/
+  - text: Länktips
+    link: /lanktips/
+  - text: English
+    link: /en/
+  - text: Kontakt
+    link: /#kontakt
+    button: true
+
+# Social links on the contact sections. "en: true" also shows the link on /en/.
+social:
+  - text: LinkedIn
+    link: https://www.linkedin.com/in/johanfalk/
+    en: true
+  - text: Bluesky
+    link: https://bsky.app/profile/magisterfalk.bsky.social
+    en: true
+  - text: Substack
+    link: https://falkai.substack.com/
+  - text: AI-bevakning
+    link: https://aibevakning.substack.com/
+  - text: AI Podcast Picks
+    link: https://aipodcastpicks.substack.com/
+    en: true

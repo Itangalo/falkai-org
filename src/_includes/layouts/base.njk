@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="{{ lang or 'sv' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ head_title or (title + " · " + site.title) }}</title>
+  {% if description %}<meta name="description" content="{{ description }}">{% endif %}
+  {% if noindex %}<meta name="robots" content="noindex, follow">{% else %}<link rel="canonical" href="{{ site.url }}{{ page.url }}">{% endif %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/favicon-180.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    {% include "nav.njk" %}
+  </header>
+
+  {{ content | safe }}
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>{{ site.footer }}</p>
+      <a href="/#kontakt">Kontakt</a>
+    </div>
+  </footer>
+  <script src="/nav.js"></script>
+
+</body>
+</html>

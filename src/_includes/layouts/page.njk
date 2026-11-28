@@ -1,0 +1,15 @@
+---
+layout: base
+---
+  <section class="page-header">
+    <div class="container">
+      <h1>{{ heading or title }}</h1>
+      {{ intro | md | safe }}
+    </div>
+  </section>
+
+  <main class="page-content">
+    <div class="container">
+{{ content | contentSections(article) | safe }}
+    </div>
+  </main>

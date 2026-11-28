@@ -1,0 +1,16 @@
+---
+layout: base
+---
+  <section class="page-hero{% if hero_image %} page-hero--image{% endif %}">
+    {% if hero_image %}<div class="page-hero-bg">
+      <img src="/images/{{ hero_image }}" alt="">
+    </div>{% endif %}
+    <div class="container page-hero-content">
+      {% if label %}<p class="hero-label">{{ label }}</p>{% endif %}
+      <h1>{{ heading or title }}</h1>
+      {{ intro | md | safe }}
+      {% if anchors %}<div class="cv-lang-switch">{% for a in anchors %}<a href="{{ a.link }}">{{ a.text }}</a>{% endfor %}</div>{% endif %}
+    </div>
+  </section>
+
+{{ content | safe }}

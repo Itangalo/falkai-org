@@ -1,0 +1,16 @@
+{
+  "name": "falkai-org",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "eleventy --serve --port=8080",
+    "build": "rm -rf _site && eleventy",
+    "check": "node scripts/check.mjs",
+    "deploy": "sh scripts/deploy.sh"
+  },
+  "devDependencies": {
+    "@11ty/eleventy": "3.0.0",
+    "js-yaml": "4.1.0",
+    "markdown-it": "14.3.3"
+  }
+}

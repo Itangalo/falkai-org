@@ -1,0 +1,27 @@
+---
+layout: base
+---
+  <section class="hero">
+    <div class="container hero-inner">
+      <div class="hero-content">
+        <p class="hero-label">{{ hero.label }}</p>
+        <h1>{{ hero.title }}</h1>
+        <p class="hero-sub">{{ hero.text | mdInline | safe }}</p>
+        {% if hero.notice %}<p class="hero-notice">{{ hero.notice | mdInline | safe }}</p>{% endif %}
+        <a href="{{ hero.button.link }}" class="btn-primary">{{ hero.button.text }}</a>
+      </div>
+      {% if hero.video %}<div class="hero-image hero-video">
+        <iframe
+          src="https://www.youtube-nocookie.com/embed/{{ hero.video }}"
+          title="{{ hero.video_title }}"
+          frameborder="0"
+          allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen></iframe>
+      </div>{% else %}<div class="hero-image">
+        <img src="/images/{{ hero.image }}" alt="{{ hero.image_alt }}">
+      </div>{% endif %}
+    </div>
+  </section>
+
+{{ content | safe }}

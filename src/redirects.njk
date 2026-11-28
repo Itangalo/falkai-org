@@ -1,0 +1,22 @@
+---
+pagination:
+  data: redirects
+  size: 1
+  alias: r
+permalink: "{{ r.from }}"
+eleventyExcludeFromCollections: true
+---
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <title>Sidan har flyttat</title>
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href="{% if 'http' in r.to %}{{ r.to }}{% else %}{{ site.url }}{{ r.to }}{% endif %}">
+  <meta http-equiv="refresh" content="0; url={{ r.to }}">
+  <script>location.replace({{ r.to | dump | safe }} + ({{ r.to | dump | safe }}.indexOf("#") < 0 ? location.hash : ""));</script>
+</head>
+<body>
+  <p>Sidan har flyttat till <a href="{{ r.to }}">{{ r.to }}</a>.</p>
+</body>
+</html>
