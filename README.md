@@ -36,12 +36,11 @@ Allt mellan början och slutet är vanlig Markdown.
 
 | Komponent | Vad den gör | Används på |
 | :- | :- | :- |
-| `{% section "namn" %}` … `{% endsection %}` | Ett band över hela bredden. Namnet bestämmer utseendet: `credibility`, `testimonials`, `services`, `about`, `books`, `contact`, `media`, `bio`, `career`, `cv`. Ett andra värde sätter ankarnamnet, t.ex. `{% section "contact", "contact" %}`. | Startsidan, /en/, /om/, /cv/, /media/ |
+| `{% section "namn" %}` … `{% endsection %}` | Ett band över hela bredden. Namnet bestämmer utseendet: `credibility`, `services`, `about`, `books`, `contact`, `media`, `bio`, `career`, `cv`. Ett andra värde sätter ankarnamnet, t.ex. `{% section "contact", "contact" %}`. | Startsidan, /en/, /om/, /cv/, /media/ |
 | `{% column %}` … `{% endcolumn %}` | En kolumn i ett band med kolumner (`about`, `contact`, `bio`). | Startsidan, /en/, /om/ |
 | `{% intro "bild.jpg", "alt-text" %}` … `{% endintro %}` | Text bredvid ett porträtt, överst på en sida. | /om/ |
 | `{% facts_card %}` … `{% endfacts_card %}` | Faktarutan bredvid texten. En punkt som börjar med en symbol får symbolen som ikon. | /om/ |
 | `{% timeline %}` … `{% endtimeline %}` | En tidslinje. Varje `#### år` börjar ett steg, följt av `**titel**` och text. | /om/, /cv/ |
-| `{% pricing "Vad kostar det?" %}` … `{% endpricing %}` | En ruta som fälls ut. | Startsidan |
 | `{% copy_text %}` … `{% endcopy_text %}` | En presentationstext med kopieringsknapp och länk till profilbilder. | /om/ |
 | `{% info %}` … `{% endinfo %}` | En inforuta. | /lanktips/ |
 
@@ -73,12 +72,12 @@ Skriv en vanlig punktlista mellan början och slutet.
 | `{% media "featured" %}` | Utvalda medieklipp med bild | `src/_data/media.yaml` |
 | `{% media "archive" %}` | Alla medverkanden per år | `src/_data/media.yaml` |
 | `{% media "english" %}` | Klippen på /en/ | `src/_data/media.yaml` |
-| `{% testimonials 3 %}` / `{% testimonials %}` | De tre första omdömena / alla (bara /media/ just nu) | `src/_data/testimonials.yaml` |
+| `{% testimonials %}` | Alla omdömen | `src/_data/testimonials.yaml` |
 | `{% contact_details %}` | Mejl, telefon och sociala länkar (`"en"` för den engelska varianten) | `src/_data/site.yaml` |
 
 ### Små komponenter
 
-`{% sub "text" %}` (rad under en rubrik), `{% more "text", "/adress/" %}` (läs mer-länk), `{% label "text" %}` (liten etikett ovanför en knapp), `{% eyebrow "text" %}` (liten rad ovanför huvudrubriken), `{% footnote "text" %}` (fotnot sist på sidan), `{% cv_note "text" %}` och `{% cv_language "In English", "english" %}` (bara på /cv/).
+`{% sub "text" %}` (rad under en rubrik), `{% label "text" %}` (liten etikett ovanför en knapp), `{% eyebrow "text" %}` (liten rad ovanför huvudrubriken), `{% footnote "text" %}` (fotnot sist på sidan), `{% cv_note "text" %}` och `{% cv_language "In English", "english" %}` (bara på /cv/).
 
 ## Sådant som sköts utanför ramverket
 

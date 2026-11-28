@@ -135,7 +135,6 @@ export default function (eleventyConfig) {
   // The columns inside a section get the class names listed here, in order.
   const SECTIONS = {
     credibility: { cls: "credibility" },
-    testimonials: { cls: "testimonials" },
     services: { cls: "services", id: "tjanster" },
     about: { cls: "about", id: "om", inner: "about-inner", columns: ["about-text"] },
     books: { cls: "books", id: "bocker" },
@@ -182,11 +181,6 @@ export default function (eleventyConfig) {
 
   // {% info %} ... {% endinfo %} – a box with a light background.
   eleventyConfig.addPairedShortcode("info", (content) => block(`<div class="info-box">\n${render(content)}\n</div>`));
-
-  // {% pricing "Vad kostar det?" %} ... {% endpricing %} – a fold-out box.
-  eleventyConfig.addPairedShortcode("pricing", (content, summary) =>
-    block(`<details class="pricing-details"><summary>${esc(summary)}</summary><div class="pricing-content">\n${render(content)}\n</div></details>`)
-  );
 
   // {% copy_text %} text {% endcopy_text %} – a presentation text with a copy button and a link to profile photos.
   eleventyConfig.addPairedShortcode("copy_text", function (content) {
@@ -281,7 +275,7 @@ export default function (eleventyConfig) {
     }).join("\n") + `</div>`)
   );
 
-  // {% sub "text" %} – a short line under a heading. {% more "text", "/link/" %} – a "read more" link.
+  // {% sub "text" %} – a short line under a heading.
   // {% footnote "text" %} – a small note under a line, at the end of a page.
   eleventyConfig.addShortcode("footnote", (text) => block(`<p class="footnote">${inline(text)}</p>`));
   // {% cv_note "text" %} – a small note in italics under a line, as at the end of each language on /cv/.
@@ -291,7 +285,6 @@ export default function (eleventyConfig) {
   // {% label "text" %} – a small label above a button.
   // {% sub "text", "intro" %} – the same, but for a smaller heading inside a page (as on /lanktips/).
   eleventyConfig.addShortcode("sub", (text, kind) => block(`<p class="${kind === "intro" ? "section-intro" : "section-sub"}">${inline(text)}</p>`));
-  eleventyConfig.addShortcode("more", (text, href) => block(`<p class="testimonials-more"><a href="${esc(href)}">${esc(text)}</a></p>`));
   eleventyConfig.addShortcode("label", (text) => block(`<p class="cta-label">${inline(text)}</p>`));
   // {% eyebrow "Johan Falk · Falk AI" %} – a small line in capitals above a page's main heading.
   eleventyConfig.addShortcode("eyebrow", (text) => block(`<p class="hero-label">${inline(text)}</p>`));
@@ -306,13 +299,11 @@ export default function (eleventyConfig) {
       `<div class="social-links">` + social.map((l) => `<a href="${esc(l.link)}" target="_blank">${esc(l.text)}</a>`).join("\n") + `</div>`);
   });
 
-  // {% testimonials 3 %} – the first three testimonials as a grid; {% testimonials %} – all of them as a list.
-  // From src/_data/testimonials.yaml.
-  eleventyConfig.addShortcode("testimonials", function (count) {
+  // {% testimonials %} – all testimonials as a list, from src/_data/testimonials.yaml.
+  eleventyConfig.addShortcode("testimonials", function () {
     const all = this.ctx.testimonials || [];
-    const items = count ? all.slice(0, count) : all;
-    return block(`<div class="${count ? "testimonials-grid" : "testimonials-list"}">` + items.map((t) =>
-      `<blockquote class="testimonial"><p>"${inline(count && t.short ? t.short : t.quote)}"</p><footer><strong>${esc(t.name)}</strong>, ${inline(t.role)}</footer></blockquote>`
+    return block(`<div class="testimonials-list">` + all.map((t) =>
+      `<blockquote class="testimonial"><p>"${inline(t.quote)}"</p><footer><strong>${esc(t.name)}</strong>, ${inline(t.role)}</footer></blockquote>`
     ).join("\n") + `</div>`);
   });
 

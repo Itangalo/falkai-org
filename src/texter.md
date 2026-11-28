@@ -42,6 +42,14 @@ Debattartiklar om AI och skola finns bland [medieklippen](/media/).
 
 {% endlinks %}
 
-## Bloggarkiv
+## Scenarier
 
-Kortare texter och nyhetskommentarer från 2024–2026 finns i [arkivet Falks tankar om AI](/falks-tankar-om-ai/).
+{% links %}
+
+- [Europe 2032](https://scenariolab.org/europe-2032/) – Ett interaktivt scenario där du styr EU:s AI-politik 2027–2032 utan att veta vilken utvecklingsbana AI följer. Byggt på flera hundra simuleringar i [Scenario Lab](https://scenariolab.org/). På engelska.
+
+{% endlinks %}
+
+## Blogg
+
+Längre reflektioner skriver jag ibland på [Falk AI på Substack](https://falkai.substack.com/).

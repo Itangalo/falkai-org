@@ -8,4 +8,4 @@ intro: Jag har skrivit åtta böcker om AI – för nybörjare, lärare, unga oc
 
 <!-- The books are in src/bocker/, one file per book. "order" sets the order. -->
 
-{% books "full", "Sagan om Huset är en berättelse jag använder i övningar med lärare. Den är inte en utgiven bok, men du kan [läsa den här](/bocker/huset.html)." %}
+{% books "full", "Material för lärare och skolor – videolektioner, verktyg och länktips – finns under [Skola](/skola/)." %}
