@@ -45,6 +45,7 @@
   --radius: 4px;
   --max-width: 1100px;
   --text-width: 42rem;
+  --portrait-width: 320px;
   --band-padding: 5rem;
   --shadow: 0 4px 16px rgba(38, 70, 83, 0.1);
 }
@@ -148,9 +149,11 @@ h4 { font-size: var(--fs-sm); font-weight: 600; color: var(--navy); }
 }
 
 /* Links in running text: paragraphs and plain lists. Lists made by components
-   have a class and style their own links. Zero specificity, so anything
-   more specific wins. */
-:where(p, ul:not([class]) > li, ol:not([class]) > li, figcaption, blockquote, td) > :where(a:not([class]), strong > a, em > a) {
+   have a class and style their own links. The parent is wrapped in :where() so
+   the rule weighs as much as "a:not([class])" – enough to beat the base rule
+   for "a", little enough for any component rule to win. */
+:where(p, ul:not([class]) > li, ol:not([class]) > li, figcaption, blockquote, td) > a:not([class]),
+:where(p, ul:not([class]) > li, ol:not([class]) > li) > :where(strong, em) > a:not([class]) {
   color: var(--teal);
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -158,7 +161,7 @@ h4 { font-size: var(--fs-sm); font-weight: 600; color: var(--navy); }
   transition: color 0.2s;
 }
 
-:where(p, ul:not([class]) > li, ol:not([class]) > li, figcaption, blockquote, td) > :where(a:not([class]), strong > a, em > a):hover { color: var(--navy); }
+:where(p, ul:not([class]) > li, ol:not([class]) > li, figcaption, blockquote, td) > a:not([class]):hover { color: var(--navy); }
 
 /* Articles (blog posts and pages with "article: true") */
 .article-body > * { max-width: var(--text-width); }
@@ -175,6 +178,7 @@ h4 { font-size: var(--fs-sm); font-weight: 600; color: var(--navy); }
 .article-body figcaption { font-size: var(--fs-sm); color: var(--text-muted); margin-top: 0.5rem; }
 .article-body table { border-collapse: collapse; font-size: var(--fs-sm); }
 .article-body :is(th, td) { text-align: left; padding: 0.4rem 0.75rem 0.4rem 0; border-bottom: 1px solid var(--border); }
+.article-body td:first-child { white-space: nowrap; }  /* dates and short labels in the first column */
 
 /* 3. Shared pieces ------------------------------------------------------- */
 
@@ -202,7 +206,7 @@ h4 { font-size: var(--fs-sm); font-weight: 600; color: var(--navy); }
 .about, .about-bio, .media-section, .cv-body, .page-content { background: var(--cream); }
 
 /* Labels in small capitals */
-.hero-label, .cred-label, .cta-label, .facts-card h3, .archive-year h3, .cv-lang-label, .media-type, .media-type-small {
+.hero-label, .cred-label, .cta-label, .card-label, .facts-card h3, .archive-year h3, .cv-lang-label, .media-type, .media-type-small {
   font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -392,7 +396,10 @@ h4 { font-size: var(--fs-sm); font-weight: 600; color: var(--navy); }
 }
 
 /* A photo of a person keeps its colors (hero.photo: true). */
-.hero-photo img { max-width: 400px; mix-blend-mode: normal; opacity: 1; }
+.hero-photo img { mix-blend-mode: normal; opacity: 1; }
+
+/* A portrait gets the same narrow column as on /om/, so the two headings break alike. */
+.hero-inner:has(.hero-photo), .about-intro-inner { grid-template-columns: 1fr var(--portrait-width); }
 
 /* Page heroes with a background picture (/media/, /cv/) */
 .page-hero--image { position: relative; overflow: hidden; }
@@ -463,6 +470,14 @@ h2 + .services-grid, .section-sub + .services-grid { margin-top: 2rem; }
 .publication-card h3 a { color: var(--navy); border-bottom: 1px solid var(--teal); transition: color 0.2s; }
 .publication-card h3 a::after { content: ''; position: absolute; inset: 0; }
 .publication-card:hover h3 a { color: var(--teal); }
+
+/* {% publications "articles" %}: smaller cards with a label above the title */
+.articles-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
+.article-card { padding: 1.25rem 1.5rem 1.5rem; }
+.article-card .card-label { color: var(--teal); }
+.article-card h3 { margin: 0.5rem 0 0; font-family: var(--font-serif); font-weight: 400; font-size: 1.3rem; line-height: 1.25; }
+.article-card h3 a { border-bottom: none; }
+* + .services-grid { margin-top: 1.5rem; }
 
 /* Text with a column of big numbers: {% section "about" %} with {% facts %} */
 .about-inner, .contact-inner {
@@ -576,12 +591,11 @@ a:hover > img.book-cover { box-shadow: 0 8px 28px rgba(38, 70, 83, 0.22); transf
 /* /om/: text beside a portrait */
 .about-intro-inner {
   display: grid;
-  grid-template-columns: 1fr 280px;
   gap: 4rem;
   align-items: center;
 }
 
-.about-intro-text h1 { margin-top: 1rem; }
+.about-intro-text h1 { margin-top: 1rem; line-height: 1.1; }
 .about-lead { font-size: 1.05rem; max-width: 34rem; }
 .about-intro-links { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; margin-top: 2rem; }
 .portrait-photo { width: 100%; border-radius: var(--radius); }
@@ -850,13 +864,14 @@ h2 + .link-list, h3 + .link-list { margin-top: 1.25rem; }
 
   .hero { padding: 3rem 0; }
 
-  .hero-inner, .about-inner, .contact-inner, .about-intro-inner, .about-bio-inner {
+  .hero-inner, .hero-inner:has(.hero-photo), .about-inner, .contact-inner, .about-intro-inner, .about-bio-inner {
     grid-template-columns: 1fr;
     gap: 2.5rem;
   }
 
   .hero-image, .about-intro-photo { order: -1; }
   .hero-image img { max-width: 280px; margin: 0 auto; }
+  .hero-photo { max-width: 240px; }
   .about-intro-photo { max-width: 240px; }
 
   .about-facts { flex-direction: row; flex-wrap: wrap; gap: 1.5rem; }
