@@ -804,6 +804,8 @@ h2 + .link-list, h3 + .link-list { margin-top: 1.25rem; }
 }
 
 * + .testimonials-list { margin-top: 1.5rem; }
+.testimonials-more { margin-top: 1.5rem; }
+.testimonials-more .testimonials-list { margin: 0; padding: 1.5rem; border-top: 1px solid var(--border); background: var(--cream); }
 
 .testimonial { padding: 1.75rem; border-left: 3px solid var(--teal); }
 .testimonial p { font-size: 0.95rem; line-height: 1.6; }

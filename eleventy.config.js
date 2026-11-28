@@ -299,12 +299,14 @@ export default function (eleventyConfig) {
       `<div class="social-links">` + social.map((l) => `<a href="${esc(l.link)}" target="_blank">${esc(l.text)}</a>`).join("\n") + `</div>`);
   });
 
-  // {% testimonials %} – all testimonials as a list, from src/_data/testimonials.yaml.
+  // {% testimonials %} – the testimonials marked "featured" as cards, the rest in a fold-out box below.
+  // From src/_data/testimonials.yaml.
   eleventyConfig.addShortcode("testimonials", function () {
     const all = this.ctx.testimonials || [];
-    return block(`<div class="testimonials-list">` + all.map((t) =>
-      `<blockquote class="testimonial"><p>"${inline(t.quote)}"</p><footer><strong>${esc(t.name)}</strong>, ${inline(t.role)}</footer></blockquote>`
-    ).join("\n") + `</div>`);
+    const card = (t) => `<blockquote class="testimonial"><p>"${inline(t.quote)}"</p><footer><strong>${esc(t.name)}</strong>, ${inline(t.role)}</footer></blockquote>`;
+    const featured = all.filter((t) => t.featured), rest = all.filter((t) => !t.featured);
+    return block(`<div class="testimonials-list">${featured.map(card).join("\n")}</div>` +
+      (rest.length ? `<details class="media-archive testimonials-more"><summary>Visa fler omdömen (${rest.length})</summary><div class="testimonials-list">${rest.map(card).join("\n")}</div></details>` : ""));
   });
 
   // {% books %} – covers of all books, linking to /bocker/; {% books "full" %} – every book with its text;

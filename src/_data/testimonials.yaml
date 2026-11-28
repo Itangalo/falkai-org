@@ -1,5 +1,5 @@
-# Testimonials from clients. The home page shows the first three ({% testimonials 3 %}),
-# using "short" if there is one; /media/ shows all of them ({% testimonials %}).
+# Testimonials from clients, shown on /media/ ({% testimonials %}).
+# Those with "featured: true" are shown as cards; the rest are in a fold-out box below them.
 
 - name: Pernilla Hörnfeldt
   role: Program Manager, Easyfairs
@@ -23,18 +23,22 @@
 - name: Mikaela Radgren
   role: enhetschef, Västerås stad
   quote: Johan har föreläst för våra politiker, verksamhetschefer och utvecklingsledare, och även hjälpt oss att lägga upp strategi för hur vi ska ta oss an AI i Västerås skolor och förskolor. Det är ett svårt arbete där många saker måste vägas mot varandra, och det är värt mycket att veta inte bara vad som är bråttom utan också vad som kan vänta. Johan har djupa kunskaper om AI och om utbildning, och är alltid engagerad och pedagogisk.
+  featured: true
 - name: Anders Boman
   role: chef Nationell funktion, TRR
   quote: Johans främsta styrkor består i att kunna nå fram, engagera och föra dialog med åhörarna. Johan lyckas med humor och värme skapa nyfikenhet och delaktighet på ett område där han själv är expert och kunskapsnivån skiftar mellan åhörarna. Alla får någonting.
+  featured: true
 - name: Patrick Lundstedt
   role: IT-ansvarig, Miljöpartiet de gröna
   quote: Johan gav oss en tydlig och värdefull överblick över vad AI betyder för samhället idag och framöver, och hjälpte oss att förstå hur man kan förhålla sig till den snabba utvecklingen. Han är kunnig, pedagogisk och ser flera olika perspektiv, samtidigt som han känns ärlig och nyanserad i det han säger. I ett område där det finns mycket osäkerhet och motstridiga budskap känner vi oss nu bättre rustade att förstå vilka frågor som är viktigast att hålla ögonen på framöver.
+  featured: true
 - name: Peter Gabrielsson
   role: strateg, Borlänge kommun
   quote: AI är stort och ändras snabbt. Johan gav vår utbildningsförvaltning en solid överblick av vad AI är, hur det påverkar skolväsendet, och hur AI är relevant från förskola till komvux.
 - name: Andreas Bergendal
   role: it-samordnare, Folkbildningsinstitutet
   quote: Johan föreläste och ledde en workshop där vi fick utforska hur AI kan påverka det svenska samhället fram till 2030. Det blev många bra diskussioner och vi fick flera nya perspektiv, bland annat kring vad vi som organisation kan påverka eller inte. Innehållet var väl förberett och tiden gick fort. Rekommenderas varmt.
+  featured: true
 - name: Jessica Hintze
   role: Kunskapsproffsen
   quote: Johan höll en engagerande och innehållsrik föreläsning för inbjudna lärare från Tyskland och Italien. Det var både konkret, i hur pedagoger kan använda AI och vad elever behöver lära sig, och nya frågor som väcktes om hur AI påverkar skolan på längre sikt. Bra övningar, bra kontakt med deltagarna och en kunskap om ämnet som var uppskattad.

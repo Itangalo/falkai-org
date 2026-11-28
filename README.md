@@ -72,7 +72,7 @@ Skriv en vanlig punktlista mellan början och slutet.
 | `{% media "featured" %}` | Utvalda medieklipp med bild | `src/_data/media.yaml` |
 | `{% media "archive" %}` | Alla medverkanden per år | `src/_data/media.yaml` |
 | `{% media "english" %}` | Klippen på /en/ | `src/_data/media.yaml` |
-| `{% testimonials %}` | Alla omdömen | `src/_data/testimonials.yaml` |
+| `{% testimonials %}` | Omdömen med `featured: true` som kort, övriga i en utfällbar ruta | `src/_data/testimonials.yaml` |
 | `{% contact_details %}` | Mejl, telefon och sociala länkar (`"en"` för den engelska varianten) | `src/_data/site.yaml` |
 
 ### Små komponenter
