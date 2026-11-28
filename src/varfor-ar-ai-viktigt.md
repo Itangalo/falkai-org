@@ -5,7 +5,7 @@ description: "2019 kunde den bästa språkmodellen knappt räkna till tio. 2026 
 intro: Ett kort resonemang om varför AI-utvecklingen spelar roll för samhället och för dig.
 ---
 
-2019 kunde den bästa språkmodellen knappt räkna till tio. 2026 klarade AI-system att göra lösa matematiska frågor som experter arbetat med i decennier.
+2019 kunde den bästa språkmodellen knappt räkna till tio. 2026 klarar AI-system att lösa monumentala matematiska problem som experter arbetat med i decennier. Och utvecklingen accelerar fortfarande.
 
 Den utveckling vi ser inom AI påverkar allt kunskapsarbete. Det ger inte bara stora effekter på arbetsmarknaden, utan i hela vårt samhälle. Medan tidigare omvandlingar tagit generationer går den här mycket snabbare, både vad gäller själva teknikutvecklingen och hur snabbt tekniken omsätts. Förändringshastigheten ställer stora krav på organisationer och samhällsstrukturer. För att hantera övergången behöver vi förstå vart AI är på väg, vilka direkta effekter tekniken har – och vilka andra- och tredjehandseffekter som kan uppstå. Vi behöver dessutom förstå AI i en helhet tillsammans med andra utmaningar, så som klimatförändringar, det säkerhetspolitiska läget och en åldrande befolkning i väst.
 

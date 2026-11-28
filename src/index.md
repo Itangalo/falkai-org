@@ -42,7 +42,7 @@ hero:
 
 ## Scenario Lab
 
-Scenario Lab är mitt verktyg för att utforska framtider som inte går att förutse. Språkmodeller spelar aktörerna i ett scenario, och samma utgångsläge körs många gånger. Det visar vilka utfall som återkommer, vilka antaganden som spelar roll och vilka beslut som håller i väldigt olika framtider.
+Scenario Lab är mitt verktyg för att utforska framtider som inte går att förutse. Språkmodeller spelar aktörerna i ett scenario, och hur världen utvecklas simuleras många gånger. Det visar vilka utfall som återkommer, vilka antaganden som spelar roll och vilka beslut som håller i väldigt olika framtider.
 
 Det starkaste exemplet hittills är Europe 2032, där du som läsare styr EU:s AI-politik 2027–2032 utan att veta vilken utvecklingsbana AI följer. Verktyget används också för scenarioövningar och spel med beslutsfattare.
 
@@ -101,7 +101,7 @@ Jag ställer gärna upp på intervjuer, kommentarer och bakgrundssamtal om AI-ut
 
 ## Böcker
 
-{% sub "Jag har skrivit åtta böcker om AI – för barn, lärare, beslutsfattare och nyfikna vuxna." %}
+Jag har skrivit åtta böcker om AI – för barn, lärare, beslutsfattare och nyfikna vuxna. Här är fem av dem.
 
 <!-- The books are in src/bocker/, one file per book. -->
 
@@ -122,7 +122,7 @@ Jag ställer gärna upp på intervjuer, kommentarer och bakgrundssamtal om AI-ut
 
 ## Ta kontakt
 
-Vill du prata AI-politik, intervjua mig eller veta mer om Scenario Lab? Hör av dig via mejl eller LinkedIn.
+Vill du prata AI-politik, intervjua mig eller veta mer om Scenario Lab? Hör av dig via mejl eller [LinkedIn](https://www.linkedin.com/in/johanfalk/).
 
 <!-- Email, phone and social links are in src/_data/site.yaml. -->
 

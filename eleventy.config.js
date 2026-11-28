@@ -212,9 +212,12 @@ export default function (eleventyConfig) {
   );
 
   // {% publications %} - [Name](url) – description {% endpublications %} – cards for newsletters and other places I publish.
-  eleventyConfig.addPairedShortcode("publications", (content) =>
-    block(`<div class="services-grid">` + listItems(content).map((i) => {
+  // {% publications "articles" %} - [Title](url) – Paper, month year {% endpublications %} – smaller cards for articles,
+  // with the paper and date as a label above the title. The whole card is clickable either way.
+  eleventyConfig.addPairedShortcode("publications", (content, style) =>
+    block(`<div class="services-grid${style === "articles" ? " articles-grid" : ""}">` + listItems(content).map((i) => {
       const { link, desc } = linkAndDesc(i);
+      if (style === "articles") return `<div class="service-card publication-card article-card"><p class="card-label">${desc}</p><h3>${link}</h3></div>`;
       return `<div class="service-card publication-card"><div class="service-icon">◈</div><h3>${link}</h3>${desc ? `<p>${desc}</p>` : ""}</div>`;
     }).join("\n") + `</div>`)
   );

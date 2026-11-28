@@ -149,9 +149,11 @@ h4 { font-size: var(--fs-sm); font-weight: 600; color: var(--navy); }
 }
 
 /* Links in running text: paragraphs and plain lists. Lists made by components
-   have a class and style their own links. Zero specificity, so anything
-   more specific wins. */
-:where(p, ul:not([class]) > li, ol:not([class]) > li, figcaption, blockquote, td) > :where(a:not([class]), strong > a, em > a) {
+   have a class and style their own links. The parent is wrapped in :where() so
+   the rule weighs as much as "a:not([class])" – enough to beat the base rule
+   for "a", little enough for any component rule to win. */
+:where(p, ul:not([class]) > li, ol:not([class]) > li, figcaption, blockquote, td) > a:not([class]),
+:where(p, ul:not([class]) > li, ol:not([class]) > li) > :where(strong, em) > a:not([class]) {
   color: var(--teal);
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -159,7 +161,7 @@ h4 { font-size: var(--fs-sm); font-weight: 600; color: var(--navy); }
   transition: color 0.2s;
 }
 
-:where(p, ul:not([class]) > li, ol:not([class]) > li, figcaption, blockquote, td) > :where(a:not([class]), strong > a, em > a):hover { color: var(--navy); }
+:where(p, ul:not([class]) > li, ol:not([class]) > li, figcaption, blockquote, td) > a:not([class]):hover { color: var(--navy); }
 
 /* Articles (blog posts and pages with "article: true") */
 .article-body > * { max-width: var(--text-width); }
@@ -203,7 +205,7 @@ h4 { font-size: var(--fs-sm); font-weight: 600; color: var(--navy); }
 .about, .about-bio, .media-section, .cv-body, .page-content { background: var(--cream); }
 
 /* Labels in small capitals */
-.hero-label, .cred-label, .cta-label, .facts-card h3, .archive-year h3, .cv-lang-label, .media-type, .media-type-small {
+.hero-label, .cred-label, .cta-label, .card-label, .facts-card h3, .archive-year h3, .cv-lang-label, .media-type, .media-type-small {
   font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -467,6 +469,14 @@ h2 + .services-grid, .section-sub + .services-grid { margin-top: 2rem; }
 .publication-card h3 a { color: var(--navy); border-bottom: 1px solid var(--teal); transition: color 0.2s; }
 .publication-card h3 a::after { content: ''; position: absolute; inset: 0; }
 .publication-card:hover h3 a { color: var(--teal); }
+
+/* {% publications "articles" %}: smaller cards with a label above the title */
+.articles-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
+.article-card { padding: 1.25rem 1.5rem 1.5rem; }
+.article-card .card-label { color: var(--teal); }
+.article-card h3 { margin: 0.5rem 0 0; font-family: var(--font-serif); font-weight: 400; font-size: 1.3rem; line-height: 1.25; }
+.article-card h3 a { border-bottom: none; }
+* + .services-grid { margin-top: 1.5rem; }
 
 /* Text with a column of big numbers: {% section "about" %} with {% facts %} */
 .about-inner, .contact-inner {

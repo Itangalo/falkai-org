@@ -54,7 +54,7 @@ Skriv en vanlig punktlista mellan början och slutet.
 | `{% podcasts %}` | `[Namn](adress) – beskrivning` | /lanktips/ |
 | `{% tools %}` | `[namn](adress) – beskrivning`, eller `**Rubrik** text` | /verktygslada/, /varfor-ar-ai-viktigt/ |
 | `{% services %}` | `**Rubrik** text` | Startsidan, /en/ |
-| `{% publications %}` | `[Namn](adress) – beskrivning`, som kort | Startsidan |
+| `{% publications %}` | `[Namn](adress) – beskrivning`, som kort. Med `"articles"`: mindre kort där beskrivningen (tidning · datum) blir en etikett ovanför rubriken. | Startsidan, /texter/ |
 | `{% facts %}` | `**8** böcker om AI` | Startsidan, /en/ |
 | `{% press "Medverkat i" %}` | Ett namn. Punkter som börjar med ★ blir utmärkelser. | Startsidan, /en/ |
 | `{% buttons %}` | `[Text](adress)`. Den första fylld, resten med kant. `"secondary"` ger bara kant, `"large"` en stor knapp. | Flera |
