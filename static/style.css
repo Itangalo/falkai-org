@@ -45,6 +45,7 @@
   --radius: 4px;
   --max-width: 1100px;
   --text-width: 42rem;
+  --portrait-width: 320px;
   --band-padding: 5rem;
   --shadow: 0 4px 16px rgba(38, 70, 83, 0.1);
 }
@@ -392,7 +393,10 @@ h4 { font-size: var(--fs-sm); font-weight: 600; color: var(--navy); }
 }
 
 /* A photo of a person keeps its colors (hero.photo: true). */
-.hero-photo img { max-width: 400px; mix-blend-mode: normal; opacity: 1; }
+.hero-photo img { mix-blend-mode: normal; opacity: 1; }
+
+/* A portrait gets the same narrow column as on /om/, so the two headings break alike. */
+.hero-inner:has(.hero-photo), .about-intro-inner { grid-template-columns: 1fr var(--portrait-width); }
 
 /* Page heroes with a background picture (/media/, /cv/) */
 .page-hero--image { position: relative; overflow: hidden; }
@@ -576,12 +580,11 @@ a:hover > img.book-cover { box-shadow: 0 8px 28px rgba(38, 70, 83, 0.22); transf
 /* /om/: text beside a portrait */
 .about-intro-inner {
   display: grid;
-  grid-template-columns: 1fr 280px;
   gap: 4rem;
   align-items: center;
 }
 
-.about-intro-text h1 { margin-top: 1rem; }
+.about-intro-text h1 { margin-top: 1rem; line-height: 1.1; }
 .about-lead { font-size: 1.05rem; max-width: 34rem; }
 .about-intro-links { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; margin-top: 2rem; }
 .portrait-photo { width: 100%; border-radius: var(--radius); }
@@ -850,13 +853,14 @@ h2 + .link-list, h3 + .link-list { margin-top: 1.25rem; }
 
   .hero { padding: 3rem 0; }
 
-  .hero-inner, .about-inner, .contact-inner, .about-intro-inner, .about-bio-inner {
+  .hero-inner, .hero-inner:has(.hero-photo), .about-inner, .contact-inner, .about-intro-inner, .about-bio-inner {
     grid-template-columns: 1fr;
     gap: 2.5rem;
   }
 
   .hero-image, .about-intro-photo { order: -1; }
   .hero-image img { max-width: 280px; margin: 0 auto; }
+  .hero-photo { max-width: 240px; }
   .about-intro-photo { max-width: 240px; }
 
   .about-facts { flex-direction: row; flex-wrap: wrap; gap: 1.5rem; }

@@ -5,7 +5,7 @@ head_title: Johan Falk · Falk AI
 description: "Johan Falk arbetar med analys och policy för att minska globala risker från AI. Stipendiat hos AI Safety Connect, tidigare ansvarig för Skolverkets AI-arbete och författare till åtta böcker om AI."
 hero:
   label: Johan Falk · AI-policy och analys
-  title: Jag arbetar med policy och analyser för att minska globala risker från AI.
+  title: Jag arbetar med policy och analyser för att minska globala risker från AI
   text: Jag följer AI-utvecklingen på heltid och försöker förstå vad den innebär – för Sverige, för Europa och för världen. Tidigare ledde jag Skolverkets AI-arbete, och jag har skrivit åtta böcker om AI.
   notice: "Aktuellt: Oktober 2026 till maj 2027 är jag stipendiat hos [AI Safety Connect](https://www.aisafetyconnect.org/), genom Talos Network. Vid sidan av tar jag emot ett fåtal uppdrag."
   buttons:
@@ -42,7 +42,7 @@ hero:
 
 ## Scenario Lab
 
-Scenario Lab är mitt verktyg för att utforska framtider som ingen kan förutse. Språkmodeller spelar aktörerna i ett scenario, och samma utgångsläge körs många gånger. Det visar vilka utfall som återkommer, vilka antaganden som spelar roll och vilka beslut som håller i väldigt olika framtider.
+Scenario Lab är mitt verktyg för att utforska framtider som inte går att förutse. Språkmodeller spelar aktörerna i ett scenario, och samma utgångsläge körs många gånger. Det visar vilka utfall som återkommer, vilka antaganden som spelar roll och vilka beslut som håller i väldigt olika framtider.
 
 Det starkaste exemplet hittills är Europe 2032, där du som läsare styr EU:s AI-politik 2027–2032 utan att veta vilken utvecklingsbana AI följer. Verktyget används också för scenarioövningar och spel med beslutsfattare.
 
