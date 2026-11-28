@@ -6,7 +6,7 @@ description: "Resurser om AI för skolan: Skolverkets vägledning, videolektione
 intro: |
   Kurerade resurser för lärare, skolledare och andra som arbetar med AI i undervisningen.
   
-  På [sidan med verktyg](/verktygslada/) finns en lista med de AI-verktyg jag brukar rekommendera.
+  På [sidan med verktyg](/verktygslada/) finns en lista med de AI-verktyg jag brukar rekommendera, och bland [länktipsen](/lanktips/) finns poddar, nyhetsbrev och annat för den som vill följa AI-utvecklingen.
 ---
 
 ## Rekommenderade startpunkter

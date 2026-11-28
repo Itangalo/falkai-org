@@ -217,6 +217,14 @@ export default function (eleventyConfig) {
     }).join("\n") + `</div>`)
   );
 
+  // {% publications %} - [Name](url) – description {% endpublications %} – cards for newsletters and other places I publish.
+  eleventyConfig.addPairedShortcode("publications", (content) =>
+    block(`<div class="services-grid">` + listItems(content).map((i) => {
+      const { link, desc } = linkAndDesc(i);
+      return `<div class="service-card publication-card"><div class="service-icon">◈</div><h3>${link}</h3>${desc ? `<p>${desc}</p>` : ""}</div>`;
+    }).join("\n") + `</div>`)
+  );
+
   // {% facts %} - **8** böcker om AI {% endfacts %} – big numbers with a short label.
   eleventyConfig.addPairedShortcode("facts", (content) =>
     block(`<div class="about-facts">` + listItems(content).map((i) => {

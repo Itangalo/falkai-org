@@ -2,18 +2,74 @@
 layout: home
 title: Johan Falk
 head_title: Johan Falk · Falk AI
-description: "Jag hjälper organisationer och beslutsfattare att förstå vad AI-utvecklingen faktiskt innebär, och hur vi bör agera för att möta den. Särskild kompetens…"
+description: "Johan Falk arbetar med analys och policy för att minska globala risker från AI. Stipendiat hos AI Safety Connect, tidigare ansvarig för Skolverkets AI-arbete och författare till åtta böcker om AI."
 hero:
-  label: Johan Falk · AI-strateg och föreläsare
-  title: Jag hjälper dig förstå vår tids viktigaste teknikutveckling.
-  text: Jag hjälper organisationer och beslutsfattare att förstå vad AI-utvecklingen faktiskt innebär, och hur vi bör agera för att möta den. Särskild kompetens inom utbildning och samhällsperspektiv.
-  notice: "Aktuellt: Jag är fellow hos Talos Network, placerad hos AI Safety Connect till april 2027. Under den perioden tar jag tyvärr inte emot nya uppdrag."
-  button:
-    text: Boka föreläsning eller workshop
-    link: "#kontakt"
-  video: uD8V8OGQlzk
-  video_title: Johan Falk presenterar sig
+  label: Johan Falk · AI-policy och analys
+  title: Jag arbetar med policy och analyser för att minska globala risker från AI.
+  text: Jag följer AI-utvecklingen på heltid och försöker förstå vad den innebär – för Sverige, för Europa och för världen. Tidigare ledde jag Skolverkets AI-arbete, och jag har skrivit åtta böcker om AI.
+  notice: "Aktuellt: Oktober 2026 till maj 2027 är jag stipendiat hos [AI Safety Connect](https://www.aisafetyconnect.org/), genom Talos Network. Vid sidan av tar jag emot ett fåtal uppdrag."
+  buttons:
+    - text: Kontakta mig
+      link: "#kontakt"
+    - text: Mer om mig →
+      link: /om/
+  image: falk.jpeg
+  image_alt: Geometrisk falk – symbol för Falk AI
 ---
+
+<!-- (ECHO 2026-11-28) Startsidan omgjord för AI-policy: texter, Scenario Lab och journalister först, skola nedtonad. -->
+
+{% section "services", "texter" %}
+
+## Det jag skriver
+
+{% sub "Två nyhetsbrev som jag håller igång, och debattartiklar om AI-politik." %}
+
+{% publications %}
+
+- [AI-bevakning](https://aibevakning.substack.com/) – De viktigaste AI-nyheterna på svenska, utvalda för att vara relevanta även om några månader. För journalister, beslutsfattare och andra som vill följa utvecklingen.
+- [AI Podcast Picks](https://aipodcastpicks.substack.com/) – Mina val bland de mest givande poddavsnitten om AI, med kommentarer. På engelska.
+- [Debattartiklar och analyser](/texter/) – Om AI-politik i Sverige och EU, AI-förordningen och varför AI-frågan behöver tas på allvar.
+
+{% endpublications %}
+
+{% endsection %}
+
+{% section "about", "scenario-lab" %}
+
+{% column %}
+
+## Scenario Lab
+
+Scenario Lab är mitt verktyg för att utforska framtider som ingen kan förutse. Språkmodeller spelar aktörerna i ett scenario, och samma utgångsläge körs många gånger. Det visar vilka utfall som återkommer, vilka antaganden som spelar roll och vilka beslut som håller i väldigt olika framtider.
+
+Det starkaste exemplet hittills är Europe 2032, där du som läsare styr EU:s AI-politik 2027–2032 utan att veta vilken utvecklingsbana AI följer. Verktyget används också för scenarioövningar och spel med beslutsfattare.
+
+{% buttons %}
+
+- [Till Scenario Lab](https://scenariolab.org/)
+- [Läs Europe 2032 →](https://scenariolab.org/europe-2032/)
+
+{% endbuttons %}
+
+{% endcolumn %}
+
+{% endsection %}
+
+{% section "services", "journalister" %}
+
+## För journalister
+
+Jag ställer gärna upp på intervjuer, kommentarer och bakgrundssamtal om AI-utvecklingen – särskilt AI-politik i Sverige och EU, AI-säkerhet och globala risker, och vad AI betyder för samhälle, arbetsmarknad och skola. Ring [070-424 90 58](tel:+46704249058) eller mejla [johan@falkai.org](mailto:johan@falkai.org).
+
+{% buttons "secondary" %}
+
+- [Presentationstext och pressbilder →](/om/#presentationstext)
+- [Tidigare medverkan i media →](/media/)
+
+{% endbuttons %}
+
+{% endsection %}
 
 {% section "credibility" %}
 
@@ -34,74 +90,6 @@ hero:
 
 {% endsection %}
 
-{% section "testimonials" %}
-
-## Vad uppdragsgivare säger
-
-<!-- The testimonials are in src/_data/testimonials.yaml. The first three are shown here. -->
-
-{% testimonials 3 %}
-
-{% more "Läs fler omdömen →", "/media/#omdomen" %}
-
-{% endsection %}
-
-{% section "services" %}
-
-## Vad jag erbjuder
-
-{% services %}
-
-- **Föreläsningar** Engagerande och faktabaserade föreläsningar om AI – för lärare, skolledare, myndigheter och organisationer. Anpassas alltid till målgruppen.
-- **Workshops** Praktiska halvdags- eller heldagsworkshops där deltagarna lär sig använda och förstå AI på djupet. Konkret och tillämpbart direkt.
-- **Strategisk rådgivning** Hjälper organisationer att tänka igenom sin AI-strategi – möjligheter, risker och kloka nästa steg. Oberoende och utan agenda.
-- **Utbildningar** Längre utbildningsinsatser för exempelvis skolpersonal eller myndighetsanställda. Kan kombineras med löpande handledning och uppföljning.
-
-{% endservices %}
-
-{% pricing "Vad kostar det?" %}
-
-- Föreläsning i Stockholmsområdet: **30 000–60 000 kr**
-- Längre resa tillkommer med: **10 000–20 000 kr** plus omkostnader
-- Webbaserad föreläsning: **10 000 kr** under priset för fysisk
-- Förstudier, utbildningsprogram eller löpande uppdrag: kontakta mig för prisförslag
-
-Organisationer med begränsade medel och viktiga ändamål – folkbildning, ideell verksamhet, skolor utan budget – är välkomna att höra av sig. I rätt sammanhang håller jag föreläsningar gratis eller kraftigt rabatterat.
-
-{% endpricing %}
-
-{% endsection %}
-
-{% section "about" %}
-
-{% column %}
-
-## Om Johan Falk
-
-Jag har följt AI-utvecklingen på heltid sedan 2024 – och med stor intensitet sedan 2018. Jag har lett Skolverkets AI-arbete, skrivit åtta böcker om AI, och höll föreläsningar och kurser om AI varje vecka.
-
-Min bakgrund är bred: fysik, journalistik, matematik, lärarutbildning och webbutveckling. Det gör att jag kan förklara komplex teknik på ett sätt som är begripligt och relevant, oavsett om du är rektor, beslutsfattare eller IT-chef.
-
-Jag bryr mig genuint om att AI-utvecklingen går bra – för samhället, för skolan, och för oss som individer.
-
-{% buttons "secondary" %}
-
-- [Läs mer om mig →](/om/)
-
-{% endbuttons %}
-
-{% endcolumn %}
-
-{% facts %}
-
-- **8** böcker om AI
-- **100+** föreläsningar om AI
-- **2018** började följa AI-forskningen
-
-{% endfacts %}
-
-{% endsection %}
-
 {% section "books" %}
 
 ## Böcker
@@ -115,6 +103,7 @@ Jag bryr mig genuint om att AI-utvecklingen går bra – för samhället, för s
 {% buttons "secondary" %}
 
 - [Läs mer om böckerna →](/bocker/)
+- [Material för skolan →](/skola/)
 
 {% endbuttons %}
 
@@ -126,7 +115,7 @@ Jag bryr mig genuint om att AI-utvecklingen går bra – för samhället, för s
 
 ## Ta kontakt
 
-Intresserad av en föreläsning, workshop eller rådgivning? Hör av dig så pratar vi om vad som passar er bäst.
+Vill du prata AI-politik, intervjua mig eller veta mer om Scenario Lab? Hör av dig via mejl eller LinkedIn.
 
 <!-- Email, phone and social links are in src/_data/site.yaml. -->
 
@@ -140,7 +129,8 @@ Intresserad av en föreläsning, workshop eller rådgivning? Hör av dig så pra
 
 {% buttons "large" %}
 
-- [Skicka ett mail](mailto:johan@falkai.org)
+- [Skicka ett mejl](mailto:johan@falkai.org)
+- [LinkedIn](https://www.linkedin.com/in/johanfalk/)
 
 {% endbuttons %}
 

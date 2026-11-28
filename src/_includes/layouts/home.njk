@@ -8,7 +8,9 @@ layout: base
         <h1>{{ hero.title }}</h1>
         <p class="hero-sub">{{ hero.text | mdInline | safe }}</p>
         {% if hero.notice %}<p class="hero-notice">{{ hero.notice | mdInline | safe }}</p>{% endif %}
-        <a href="{{ hero.button.link }}" class="btn-primary">{{ hero.button.text }}</a>
+        {% if hero.buttons %}<div class="hero-buttons">
+          {%- for b in hero.buttons %}<a href="{{ b.link }}" class="{{ 'btn-primary' if loop.first else 'btn-secondary btn-on-dark' }}">{{ b.text }}</a>{% endfor -%}
+        </div>{% else %}<a href="{{ hero.button.link }}" class="btn-primary">{{ hero.button.text }}</a>{% endif %}
       </div>
       {% if hero.video %}<div class="hero-image hero-video">
         <iframe

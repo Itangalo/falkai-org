@@ -47,7 +47,7 @@ Parallellt med AI Safety Connect tar jag mig an ett fåtal uppdrag genom mitt bo
 
 Jag är inte kopplad till något AI-bolag och har ingen kommersiell agenda. Mina intäkter kommer från ett stipendium och från uppdrag genom mitt eget bolag, vilket ger mig frihet att säga vad jag faktiskt tror. Läs gärna mer om [varför jag tycker AI är så viktigt](/varfor-ar-ai-viktigt/).
 
-## Presentationstext (för konferensprogram och liknande)
+## Presentationstext (för konferensprogram och liknande) {:#presentationstext}
 
 {% copy_text %}
 

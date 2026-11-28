@@ -55,6 +55,7 @@ Skriv en vanlig punktlista mellan början och slutet.
 | `{% podcasts %}` | `[Namn](adress) – beskrivning` | /lanktips/ |
 | `{% tools %}` | `[namn](adress) – beskrivning`, eller `**Rubrik** text` | /verktygslada/, /varfor-ar-ai-viktigt/ |
 | `{% services %}` | `**Rubrik** text` | Startsidan, /en/ |
+| `{% publications %}` | `[Namn](adress) – beskrivning`, som kort | Startsidan |
 | `{% facts %}` | `**8** böcker om AI` | Startsidan, /en/ |
 | `{% press "Medverkat i" %}` | Ett namn. Punkter som börjar med ★ blir utmärkelser. | Startsidan, /en/ |
 | `{% buttons %}` | `[Text](adress)`. Den första fylld, resten med kant. `"secondary"` ger bara kant, `"large"` en stor knapp. | Flera |
@@ -72,7 +73,7 @@ Skriv en vanlig punktlista mellan början och slutet.
 | `{% media "featured" %}` | Utvalda medieklipp med bild | `src/_data/media.yaml` |
 | `{% media "archive" %}` | Alla medverkanden per år | `src/_data/media.yaml` |
 | `{% media "english" %}` | Klippen på /en/ | `src/_data/media.yaml` |
-| `{% testimonials 3 %}` / `{% testimonials %}` | De tre första omdömena / alla | `src/_data/testimonials.yaml` |
+| `{% testimonials 3 %}` / `{% testimonials %}` | De tre första omdömena / alla (bara /media/ just nu) | `src/_data/testimonials.yaml` |
 | `{% contact_details %}` | Mejl, telefon och sociala länkar (`"en"` för den engelska varianten) | `src/_data/site.yaml` |
 
 ### Små komponenter

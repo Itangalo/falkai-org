@@ -4,7 +4,7 @@ Johans webbplats. Innehållet är Markdown-filer i `src/`, som Eleventy bygger t
 
 ## Mappar
 
-- `src/` – sidor som sköts genom ramverket: startsidan, Om mig, CV, Medieklipp, English, Böcker, Skola, Länktips, Verktygslåda, bloggen och några textsidor. Filnamnet är adressen: `src/skola.md` blir `/skola/`.
+- `src/` – sidor som sköts genom ramverket: startsidan, Om mig, Texter, CV, Medieklipp, English, Böcker, Skola, Länktips, Verktygslåda, bloggen och några textsidor. Filnamnet är adressen: `src/skola.md` blir `/skola/`.
 - `src/blogg/` – blogginlägg, en fil per inlägg. Gamla inlägg har `permalink` med WordPress-adressen (`/2024/06/04/…/`), så gamla länkar fungerar.
 - `src/bocker/` – en fil per bok. Används på `/bocker/`, startsidan och `/en/`.
 - `src/_data/` – `site.yaml` (meny, sidfot, kontaktuppgifter, sociala länkar), `media.yaml` (medieklipp), `testimonials.yaml` (omdömen) och `redirects.yaml` (gamla adresser som skickas vidare).
@@ -43,7 +43,7 @@ Layouten väljs i frontmatter med `layout`: `page` (vanlig sida med mörkt sidhu
 
 - Nytt blogginlägg: `src/blogg/ÅÅÅÅ-MM-DD-kort-namn.md` med `title`, `date` och `description`. Adressen blir `/blogg/ÅÅÅÅ-MM-DD-kort-namn/` om inte `permalink` anges. Listan på `/falks-tankar-om-ai/` uppdateras av sig själv.
 - Nytt medieklipp: lägg till det överst under rätt år i `archive` i `src/_data/media.yaml`. Ska det synas med bild bland utvalda inslag, lägg det också överst i `featured` (bild i `static/images/` eller YouTube-miniatyr).
-- Nytt omdöme: `src/_data/testimonials.yaml`. De tre första visas på startsidan.
+- Nytt omdöme: `src/_data/testimonials.yaml`. Omdömena visas på `/media/#omdomen`, inte längre på startsidan.
 - Ändra menyn, sidfoten eller kontaktuppgifterna: `src/_data/site.yaml`. Menyn används också av `/nav.js`, som fristående sidor (Lyssna) laddar.
 - Ny bok: en fil i `src/bocker/` med `title`, `publisher`, `meta`, `cover`, `order` och `links`, och beskrivningen som brödtext.
 - Ny länksida: `echo/prompt_links.py` i Falk AI-mappen skriver till `static/p/SLUG/` och publicerar. Handgjorda länksidor läggs också i `static/p/SLUG/`, med enkel sidhuvudlänk till startsidan (se någon befintlig sida). Lägg till adressen i `scripts/required-urls.txt`, eftersom QR-koder pekar dit.
