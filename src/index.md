@@ -55,6 +55,12 @@ Det starkaste exemplet hittills är Europe 2032, där du som läsare styr EU:s A
 
 {% endcolumn %}
 
+{% column %}
+
+[![Mätarpanelen i Europe 2032: AI-förmåga, AI-säkerhet, motståndskraft, EU:s politiska kapital och andra storheter som simuleringen följer](/images/europe-2032-matare.png)](https://scenariolab.org/europe-2032/)
+
+{% endcolumn %}
+
 {% endsection %}
 
 {% section "services", "journalister" %}

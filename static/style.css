@@ -474,6 +474,9 @@ h2 + .services-grid, .section-sub + .services-grid { margin-top: 2rem; }
 
 .about-text > p { max-width: 36rem; }
 
+/* A picture beside the text, as for Scenario Lab on the start page. */
+.about-inner figure img { width: 100%; max-width: 290px; border-radius: 6px; box-shadow: 0 8px 32px rgba(38, 70, 83, 0.25); }
+
 .about-facts { display: flex; flex-direction: column; gap: 2.5rem; min-width: 180px; }
 .fact { display: flex; flex-direction: column; border-left: 3px solid var(--teal); padding-left: 1rem; }
 .fact-number { font-family: var(--font-serif); font-size: 2.5rem; color: var(--navy); line-height: 1; }
