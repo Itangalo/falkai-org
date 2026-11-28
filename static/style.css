@@ -178,6 +178,7 @@ h4 { font-size: var(--fs-sm); font-weight: 600; color: var(--navy); }
 .article-body figcaption { font-size: var(--fs-sm); color: var(--text-muted); margin-top: 0.5rem; }
 .article-body table { border-collapse: collapse; font-size: var(--fs-sm); }
 .article-body :is(th, td) { text-align: left; padding: 0.4rem 0.75rem 0.4rem 0; border-bottom: 1px solid var(--border); }
+.article-body td:first-child { white-space: nowrap; }  /* dates and short labels in the first column */
 
 /* 3. Shared pieces ------------------------------------------------------- */
 
