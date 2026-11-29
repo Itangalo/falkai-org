@@ -54,11 +54,11 @@
   #toast.show { opacity: 1; }
   #meta { color: var(--muted); font-size: 0.8rem; text-align: center; padding: 6px 16px 0; background: var(--panel); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   nav.actions {
-    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;
+    display: grid; grid-template-columns: 1fr 0.8fr 1fr 1fr; gap: 8px;
     padding: 10px 16px max(12px, env(safe-area-inset-bottom)); background: var(--panel);
   }
   .big {
-    font: inherit; font-weight: 600; font-size: 1rem; border: 0; border-radius: 14px; padding: 16px 6px;
+    font: inherit; font-weight: 600; font-size: 0.95rem; border: 0; border-radius: 14px; padding: 14px 4px;
     background: var(--chip); color: var(--text); cursor: pointer; touch-action: manipulation;
   }
   .big .ico { display: block; font-size: 1.5rem; line-height: 1.2; }
@@ -109,6 +109,7 @@
 <div id="meta">&nbsp;</div>
 <nav class="actions">
   <button class="big" id="btnDelete" disabled><span class="ico">🗑️</span><span class="lbl">Släng</span></button>
+  <button class="big" id="btnSkip" disabled><span class="ico">⏭️</span>Skippa</button>
   <button class="big" id="btnKeep" disabled><span class="ico">✔️</span>Behåll</button>
   <button class="big primary" id="btnTag" disabled><span class="ico">⭐</span>Märk</button>
 </nav>
@@ -373,14 +374,16 @@
   const undoStack = [];
   let busy = false;
 
+  // Skippade bilder räknas inte som visade, men kommer inte tillbaka under samma besök.
+  const skipped = new Set();
   function rebuildUnseen() { unseen = Object.keys(files).filter(id => !state.seen[id]); }
   function pickRandom() {
     const taken = new Set([current && current.id, ...queue.map(q => q.id)]);
     for (let tries = 0; tries < 50 && unseen.length; tries++) {
       const id = unseen[Math.floor(Math.random() * unseen.length)];
-      if (!taken.has(id)) return id;
+      if (!taken.has(id) && !skipped.has(id)) return id;
     }
-    return null;
+    return unseen.find(id => !taken.has(id) && !skipped.has(id)) || null;
   }
   function fetchThumb(id) {
     const f = files[id];
@@ -428,7 +431,7 @@
     $("info").innerHTML = "<b>" + fmtN(unseen.length) + "</b> kvar · " + fmtN(done) + " sorterade";
   }
   function setButtons(on) {
-    ["btnDelete", "btnKeep", "btnTag"].forEach(id => $(id).disabled = !on);
+    ["btnDelete", "btnSkip", "btnKeep", "btnTag"].forEach(id => $(id).disabled = !on);
     $("undo").disabled = undoStack.length === 0;
     disarm();
   }
@@ -448,6 +451,9 @@
     try {
       if (kind === "keep") {
         markSeen(id, { d: "k" });
+        undoStack.push({ kind, id, f, item });
+      } else if (kind === "skip") {
+        skipped.add(id);
         undoStack.push({ kind, id, f, item });
       } else if (kind === "tag") {
         await Promise.all(tags.map(t => rpc("files/tags/add", { path: f.p, tag_text: t })));
@@ -484,8 +490,8 @@
         files[last.id] = last.f;
         idb.set("files", files);
       }
-      delete state.seen[last.id];
-      scheduleSave();
+      skipped.delete(last.id);
+      if (last.kind !== "skip") { delete state.seen[last.id]; scheduleSave(); }
       if (current) { current.keep = true; queue.unshift({ id: current.id, url: current.url }); }
       if (!unseen.includes(last.id)) unseen.push(last.id);
       busy = false;
@@ -514,6 +520,7 @@
     armTimer = setTimeout(disarm, 3000);
   });
   $("btnKeep").addEventListener("click", () => decide("keep"));
+  $("btnSkip").addEventListener("click", () => decide("skip"));
   $("undo").addEventListener("click", undo);
 
   // ---------- Taggpanelen ----------
@@ -566,6 +573,7 @@
     if (k === "d") $("btnDelete").click();
     else if (k === "k" || k === "arrowright") $("btnKeep").click();
     else if (k === "m") $("btnTag").click();
+    else if (k === "n" || k === "arrowdown") $("btnSkip").click();
     else if (k === "z") $("undo").click();
     else if (k === "s" || k === "escape") $("stop").click();
   });
