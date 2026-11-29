@@ -311,6 +311,8 @@ h4 { font-size: var(--fs-sm); font-weight: 600; color: var(--navy); }
 
 .nav-links {
   display: flex;
+  margin-left: auto;
+  order: 1;
   list-style: none;
   gap: 2rem;
   align-items: center;
@@ -889,4 +891,27 @@ h2 + .link-list, h3 + .link-list { margin-top: 1.25rem; }
 @media (max-width: 640px) {
   .book-entry { grid-template-columns: 1fr; gap: 1.5rem; }
   .book-entry img { max-width: 180px; }
+}
+
+/* Original (Swedish) title under a book's English title on /en/books/. */
+.book-entry-text p.book-original-title { margin-top: 0.15rem; color: var(--text-muted); font-style: italic; }
+
+/* The language toggle: SV | EN beside the menu, the current language filled. Always visible, also on mobile. */
+.lang-toggle {
+  order: 2;
+  display: flex;
+  margin-left: 1.5rem;
+  border: 1.5px solid var(--navy);
+  border-radius: 999px;
+  overflow: hidden;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+.lang-toggle > * { padding: 0.3rem 0.65rem; line-height: 1; }
+.lang-toggle span { background: var(--navy); color: var(--white); }
+.lang-toggle a { color: var(--navy); transition: background 0.2s, color 0.2s; }
+.lang-toggle a:hover { background: var(--teal); color: var(--white); }
+@media (max-width: 768px) {
+  .lang-toggle { order: 0; margin-left: auto; margin-right: 0.75rem; }
 }
