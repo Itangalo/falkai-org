@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Speltidskoll">
+<meta name="theme-color" content="#0B132B">
+<title>Speltidskoll</title>
+<style>
+  :root {
+    --bg: #F4F6FA; --card: #FFFFFF; --text: #14213D; --muted: #5C677D;
+    --accent: #1C7C7A; --ok: #1E8E3E; --bad: #C5221F; --warn: #B06000; --line: #D9DEE7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0B132B; --card: #1C2541; --text: #F1F3F8; --muted: #9AA5B1;
+      --accent: #5BC0BE; --ok: #6DD58C; --bad: #FF8A80; --warn: #FFD166; --line: #3A506B;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0B132B; --card: #1C2541; --text: #F1F3F8; --muted: #9AA5B1;
+    --accent: #5BC0BE; --ok: #6DD58C; --bad: #FF8A80; --warn: #FFD166; --line: #3A506B;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) 16px 32px;
+  }
+  main { max-width: 480px; margin: 0 auto; }
+  h1 { font-size: 1.6rem; margin: 8px 0 4px; }
+  p.lead { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  label { display: block; font-weight: 600; margin-bottom: 6px; }
+  textarea, input {
+    width: 100%; font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  }
+  textarea { min-height: 130px; resize: vertical; }
+  .row { display: flex; gap: 8px; }
+  .row > div { flex: 1; min-width: 0; }
+  .small { font-size: 0.85rem; color: var(--muted); }
+  button {
+    font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 12px 16px;
+    background: var(--accent); color: #fff; width: 100%; margin-top: 12px; cursor: pointer;
+  }
+  button.secondary { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  #result { font-size: 1.15rem; font-weight: 600; margin-top: 14px; min-height: 1.5em; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+  ul.log { list-style: none; padding: 0; margin: 0; }
+  ul.log li { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 0.95rem; }
+  ul.log li:last-child { border-bottom: 0; }
+  details summary { cursor: pointer; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <a href="/" class="small" style="text-decoration:none">Falk AI</a>
+  <h1>🎮 Speltidskoll</h1>
+  <p class="lead">Kolla att en begäran om speltid är äkta.</p>
+
+  <section class="card" id="setup" hidden>
+    <label for="secret">Hemlig nyckel</label>
+    <input id="secret" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Klistra in nyckeln">
+    <p class="small">Behövs bara en gång. Nyckeln sparas bara på den här telefonen och skickas ingenstans.</p>
+    <button id="saveSecret">Spara</button>
+  </section>
+
+  <section class="card" id="checker" hidden>
+    <label for="msg">Klistra in meddelandet</label>
+    <textarea id="msg" placeholder="🎮 … vill lösa in 30 min speltid&#10;Inlösen #14 · 29 nov. 16:42&#10;Kontrollkod: 7391"></textarea>
+    <div class="row" style="margin-top:12px">
+      <div><label for="n">Nr</label><input id="n" inputmode="numeric"></div>
+      <div><label for="m">Minuter</label><input id="m" inputmode="numeric"></div>
+      <div><label for="c">Kod</label><input id="c" inputmode="numeric" maxlength="4"></div>
+    </div>
+    <div style="margin-top:12px"><label for="d">Datum</label><input id="d" type="date"></div>
+    <div id="result" aria-live="polite"></div>
+    <button id="markUsed" hidden>Godkänn och markera som använd</button>
+  </section>
+
+  <section class="card" id="history" hidden>
+    <label>Godkända på den här telefonen</label>
+    <ul class="log" id="log"></ul>
+  </section>
+
+  <details class="small">
+    <summary>Inställningar</summary>
+    <button class="secondary" id="forget">Glöm nyckeln och historiken</button>
+  </details>
+</main>
+
+<script>
+(() => {
+  const KEY = "speltid.secret", USED = "speltid.used";
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} },
+  };
+
+  const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, maj: 5, jun: 6, jul: 7, aug: 8, sep: 9, okt: 10, nov: 11, dec: 12 };
+  const pad = (x, n = 2) => String(x).padStart(n, "0");
+
+  async function code(secret, n, minutes, date) {
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(`${n}|${minutes}|${date}`)));
+    const v = ((sig[0] << 24) >>> 0) + (sig[1] << 16) + (sig[2] << 8) + sig[3];
+    return pad(v % 10000, 4);
+  }
+
+  // Läser ut nummer, minuter, datum och kod ur ett inklistrat meddelande.
+  function parse(text) {
+    const out = {};
+    const n = text.match(/#\s*(\d+)/); if (n) out.n = n[1];
+    const m = text.match(/(\d+)\s*min\s*speltid/i); if (m) out.m = m[1];
+    const c = text.match(/kod\D*(\d{4})/i); if (c) out.c = c[1];
+    const d = [...text.matchAll(/(\d{1,2})\s+([a-zåäö]{3})[a-zåäö]*\.?/gi)]
+      .find(x => MONTHS[x[2].toLowerCase()]);
+    if (d) {
+      const now = new Date();
+      let y = now.getFullYear();
+      const mo = MONTHS[d[2].toLowerCase()];
+      if (mo > now.getMonth() + 2) y -= 1; // ett meddelande från december läst i januari
+      out.d = `${y}-${pad(mo)}-${pad(d[1])}`;
+    }
+    return out;
+  }
+
+  function show(state) {
+    const has = !!store.get(KEY, null);
+    $("setup").hidden = has;
+    $("checker").hidden = !has;
+    $("history").hidden = !has || store.get(USED, []).length === 0;
+    renderLog();
+  }
+
+  function renderLog() {
+    const used = store.get(USED, []).slice().reverse().slice(0, 15);
+    $("log").innerHTML = "";
+    for (const u of used) {
+      const li = document.createElement("li");
+      li.textContent = `#${u.n} · ${u.m} min · ${u.d}`;
+      $("log").appendChild(li);
+    }
+  }
+
+  let current = null;
+
+  async function check() {
+    const secret = store.get(KEY, null);
+    const n = $("n").value.trim(), m = $("m").value.trim(), c = $("c").value.trim(), d = $("d").value;
+    const res = $("result");
+    $("markUsed").hidden = true;
+    current = null;
+    if (!secret || !n || !m || !c || !d) { res.textContent = ""; res.className = ""; return; }
+    const expected = await code(secret, n, m, d);
+    const used = store.get(USED, []);
+    if (expected !== c) {
+      res.textContent = "❌ Koden stämmer inte. Något är ändrat eller påhittat.";
+      res.className = "bad";
+    } else if (used.some(u => String(u.n) === n)) {
+      res.textContent = `⚠️ Äkta, men #${n} är redan godkänd. Troligen ett kopierat meddelande.`;
+      res.className = "warn";
+    } else {
+      const max = used.reduce((a, u) => Math.max(a, Number(u.n)), 0);
+      const gap = max && Number(n) < max ? ` (obs: lägre nummer än senast godkända, #${max})` : "";
+      res.textContent = `✅ Äkta: #${n}, ${m} min, ${d}${gap}`;
+      res.className = "ok";
+      current = { n: Number(n), m: Number(m), d };
+      $("markUsed").hidden = false;
+    }
+  }
+
+  $("msg").addEventListener("input", () => {
+    const p = parse($("msg").value);
+    if (p.n) $("n").value = p.n;
+    if (p.m) $("m").value = p.m;
+    if (p.c) $("c").value = p.c;
+    if (p.d) $("d").value = p.d;
+    check();
+  });
+  ["n", "m", "c", "d"].forEach(id => $(id).addEventListener("input", check));
+
+  $("markUsed").addEventListener("click", () => {
+    if (!current) return;
+    const used = store.get(USED, []);
+    used.push(current);
+    store.set(USED, used);
+    $("result").textContent = `👍 #${current.n} markerad. Ge ${current.m} min bonustid i Family Link.`;
+    $("result").className = "ok";
+    $("markUsed").hidden = true;
+    $("msg").value = "";
+    current = null;
+    show();
+  });
+
+  $("saveSecret").addEventListener("click", () => {
+    const s = $("secret").value.trim();
+    if (!/^[0-9a-f]{16,}$/i.test(s)) { $("secret").setCustomValidity("Det ser inte ut som en nyckel"); $("secret").reportValidity(); return; }
+    store.set(KEY, s);
+    $("secret").value = "";
+    show();
+  });
+  $("secret").addEventListener("input", () => $("secret").setCustomValidity(""));
+
+  $("forget").addEventListener("click", () => { store.del(KEY); store.del(USED); show(); });
+
+  $("d").value = new Date().toISOString().slice(0, 10);
+  show();
+})();
+</script>
+</body>
+</html>
