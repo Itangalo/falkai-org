@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<title>Fotosortering</title>
+<style>
+  :root {
+    --bg: #F4F6FA; --panel: #FFFFFF; --text: #14213D; --muted: #5C677D; --line: #D9DEE7;
+    --accent: #1C7C7A; --danger: #C5221F; --chip: #EEF1F6; --chip-on: #1C7C7A; --chip-on-text: #FFFFFF;
+    --photo-bg: #000000;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0B0F17; --panel: #161C27; --text: #F1F3F8; --muted: #9AA5B1; --line: #2A3342;
+      --accent: #5BC0BE; --danger: #FF8A80; --chip: #222B3A; --chip-on: #5BC0BE; --chip-on-text: #0B0F17;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0B0F17; --panel: #161C27; --text: #F1F3F8; --muted: #9AA5B1; --line: #2A3342;
+    --accent: #5BC0BE; --danger: #FF8A80; --chip: #222B3A; --chip-on: #5BC0BE; --chip-on-text: #0B0F17;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex; flex-direction: column; overflow: hidden;
+    height: 100dvh;
+  }
+  header {
+    display: flex; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top)) 16px 8px;
+    background: var(--panel); border-bottom: 1px solid var(--line); min-height: 48px;
+  }
+  header .info { flex: 1; min-width: 0; font-size: 0.9rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header .info b { color: var(--text); font-weight: 600; }
+  .small-btn {
+    font: inherit; font-size: 0.9rem; background: transparent; color: var(--accent);
+    border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer;
+  }
+  .small-btn:disabled { opacity: 0.35; }
+  #stage { flex: 1; min-height: 0; background: var(--photo-bg); position: relative; display: flex; align-items: center; justify-content: center; }
+  #photo { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  #msg { color: #CFD6E1; text-align: center; padding: 24px; max-width: 420px; }
+  #msg button { margin-top: 16px; }
+  #toast {
+    position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+    background: rgba(0,0,0,0.75); color: #fff; padding: 8px 14px; border-radius: 999px;
+    font-size: 0.9rem; opacity: 0; transition: opacity 0.2s; pointer-events: none; max-width: 90%; text-align: center;
+  }
+  #toast.show { opacity: 1; }
+  #meta { color: var(--muted); font-size: 0.8rem; text-align: center; padding: 6px 16px 0; background: var(--panel); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  nav.actions {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;
+    padding: 10px 16px max(12px, env(safe-area-inset-bottom)); background: var(--panel);
+  }
+  .big {
+    font: inherit; font-weight: 600; font-size: 1rem; border: 0; border-radius: 14px; padding: 16px 6px;
+    background: var(--chip); color: var(--text); cursor: pointer; touch-action: manipulation;
+  }
+  .big .ico { display: block; font-size: 1.5rem; line-height: 1.2; }
+  .big.armed { background: var(--danger); color: #fff; }
+  .big:disabled { opacity: 0.4; }
+  .primary { background: var(--accent); color: var(--chip-on-text); }
+  /* Taggpanelen */
+  #sheet {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; align-items: flex-end; z-index: 10;
+  }
+  #sheet.open { display: flex; }
+  #sheet .panel {
+    width: 100%; max-height: 80dvh; overflow-y: auto; background: var(--panel); border-radius: 18px 18px 0 0;
+    padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+  }
+  #sheet h2 { font-size: 1.05rem; margin: 0 0 4px; }
+  #sheet h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 14px 0 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    font: inherit; border: 1px solid var(--line); background: var(--chip); color: var(--text);
+    border-radius: 999px; padding: 8px 14px; cursor: pointer;
+  }
+  .chip.on { background: var(--chip-on); color: var(--chip-on-text); border-color: var(--chip-on); }
+  .newtag { display: flex; gap: 8px; margin-top: 14px; }
+  .newtag input {
+    flex: 1; min-width: 0; font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  }
+  .newtag select {
+    font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 0 8px;
+  }
+  .sheet-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <button class="small-btn" id="undo" disabled>↶ Ångra</button>
+  <div class="info" id="info">Fotosortering</div>
+  <button class="small-btn" id="stop" hidden>⏸ Stopp</button>
+  <button class="small-btn" id="menu" hidden>⋯</button>
+</header>
+
+<div id="stage">
+  <img id="photo" alt="" hidden>
+  <div id="msg">Laddar…</div>
+  <div id="toast"></div>
+</div>
+<div id="meta">&nbsp;</div>
+<nav class="actions">
+  <button class="big" id="btnDelete" disabled><span class="ico">🗑️</span><span class="lbl">Släng</span></button>
+  <button class="big" id="btnKeep" disabled><span class="ico">✔️</span>Behåll</button>
+  <button class="big primary" id="btnTag" disabled><span class="ico">⭐</span>Märk</button>
+</nav>
+
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="panel">
+    <h2 id="sheetTitle">Märk bilden</h2>
+    <div id="groups"></div>
+    <div class="newtag">
+      <input id="newTag" placeholder="Ny tagg, t.ex. Norsjö 2026" autocomplete="off">
+      <select id="newGroup" aria-label="Grupp">
+        <option value="Personer">Person</option>
+        <option value="Platser" selected>Plats/resa</option>
+        <option value="Övrigt">Övrigt</option>
+      </select>
+      <button class="small-btn" id="addTag">Lägg till</button>
+    </div>
+    <div class="sheet-actions">
+      <button class="big" id="sheetCancel">Avbryt</button>
+      <button class="big primary" id="sheetDone">Klar – nästa bild</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ===== Inställningar =====
+  const APP_KEY = "zmgmvrd9es6kxcb";
+  const FOLDER = "/Camera Uploads";
+  const STATE_PATH = "/Fotosortering/state.json";
+  const THUMB_SIZE = "w1024h768";
+  const PREFETCH = 2;
+  const IMAGE_RE = /\.(jpe?g|png|heic|heif|webp|gif|tiff?)$/i;
+  const START_TAGS = [
+    { label: "⭐ Fotoalbum", group: "Album" },
+    { label: "Johan", group: "Personer" }, { label: "Linda", group: "Personer" },
+    { label: "Arvid", group: "Personer" }, { label: "Ida", group: "Personer" },
+    { label: "Smidö", group: "Platser" }, { label: "Spånga", group: "Platser" },
+  ];
+  const GROUPS = ["Album", "Personer", "Platser", "Övrigt"];
+  // ==========================
+
+  const $ = id => document.getElementById(id);
+  const REDIRECT = location.origin + location.pathname;
+
+  // ---------- Små hjälpare ----------
+  const ls = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} },
+  };
+  let toastTimer;
+  function toast(t, ms = 2200) {
+    const el = $("toast"); el.textContent = t; el.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), ms);
+  }
+  function showMsg(html) { $("photo").hidden = true; $("msg").hidden = false; $("msg").innerHTML = html; }
+  const fmtN = n => n.toLocaleString("sv-SE");
+  const headerArg = o => JSON.stringify(o).replace(/[\u007f-￿]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+  // Dropbox-taggar får bara innehålla bokstäver, siffror och understreck.
+  const toTagText = label => label.toLowerCase()
+    .replace(/[åä]/g, "a").replace(/ö/g, "o").replace(/é/g, "e").replace(/ü/g, "u")
+    .replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 32) || "tagg";
+
+  // ---------- IndexedDB (cache för fillistan) ----------
+  const idb = {
+    db: null,
+    open() {
+      return new Promise((res) => {
+        try {
+          const r = indexedDB.open("fotosortering", 1);
+          r.onupgradeneeded = () => r.result.createObjectStore("kv");
+          r.onsuccess = () => { this.db = r.result; res(); };
+          r.onerror = () => res();
+        } catch { res(); }
+      });
+    },
+    get(k) {
+      return new Promise(res => {
+        if (!this.db) return res(undefined);
+        try { const r = this.db.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => res(r.result); r.onerror = () => res(undefined); }
+        catch { res(undefined); }
+      });
+    },
+    set(k, v) {
+      return new Promise(res => {
+        if (!this.db) return res();
+        try { const t = this.db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = res; t.onerror = res; }
+        catch { res(); }
+      });
+    },
+  };
+
+  // ---------- Inloggning (OAuth med PKCE) ----------
+  const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  async function login() {
+    const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+    const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+    ls.set("fs.verifier", verifier);
+    const p = new URLSearchParams({
+      client_id: APP_KEY, response_type: "code", code_challenge: challenge, code_challenge_method: "S256",
+      redirect_uri: REDIRECT, token_access_type: "offline",
+    });
+    location.href = "https://www.dropbox.com/oauth2/authorize?" + p;
+  }
+  async function tokenRequest(params) {
+    const r = await fetch("https://api.dropboxapi.com/oauth2/token", { method: "POST", body: new URLSearchParams(params) });
+    if (!r.ok) throw new Error("Inloggningen misslyckades (" + r.status + ")");
+    const j = await r.json();
+    ls.set("fs.access", j.access_token);
+    ls.set("fs.expires", String(Date.now() + (j.expires_in - 60) * 1000));
+    if (j.refresh_token) ls.set("fs.refresh", j.refresh_token);
+  }
+  async function handleRedirect() {
+    const q = new URLSearchParams(location.search);
+    if (!q.get("code")) return;
+    history.replaceState(null, "", REDIRECT);
+    await tokenRequest({
+      grant_type: "authorization_code", code: q.get("code"), client_id: APP_KEY,
+      code_verifier: ls.get("fs.verifier") || "", redirect_uri: REDIRECT,
+    });
+    ls.del("fs.verifier");
+  }
+  async function accessToken() {
+    if (ls.get("fs.access") && Number(ls.get("fs.expires")) > Date.now()) return ls.get("fs.access");
+    const rt = ls.get("fs.refresh");
+    if (!rt) throw new Error("NOT_LOGGED_IN");
+    await tokenRequest({ grant_type: "refresh_token", refresh_token: rt, client_id: APP_KEY });
+    return ls.get("fs.access");
+  }
+
+  // ---------- Dropbox-API ----------
+  async function rpc(endpoint, body, retry = true) {
+    const r = await fetch("https://api.dropboxapi.com/2/" + endpoint, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + await accessToken(), "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (r.status === 401 && retry) { ls.del("fs.access"); return rpc(endpoint, body, false); }
+    if (r.status === 429) { await new Promise(s => setTimeout(s, 1500)); return rpc(endpoint, body, retry); }
+    const text = await r.text();
+    if (!r.ok) { const e = new Error(endpoint + ": " + text.slice(0, 200)); e.status = r.status; e.body = text; throw e; }
+    return text ? JSON.parse(text) : {};
+  }
+  async function content(endpoint, arg, body, retry = true) {
+    const r = await fetch("https://content.dropboxapi.com/2/" + endpoint, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + await accessToken(), "Dropbox-API-Arg": headerArg(arg),
+        ...(body !== undefined ? { "Content-Type": "application/octet-stream" } : {}),
+      },
+      body,
+    });
+    if (r.status === 401 && retry) { ls.del("fs.access"); return content(endpoint, arg, body, false); }
+    if (r.status === 429) { await new Promise(s => setTimeout(s, 1500)); return content(endpoint, arg, body, retry); }
+    if (!r.ok) { const t = await r.text(); const e = new Error(endpoint + ": " + t.slice(0, 200)); e.status = r.status; e.body = t; throw e; }
+    return r;
+  }
+
+  // ---------- Tillstånd (sparas i Dropbox) ----------
+  // seen: id -> { d: "k"|"t"|"x", t?: [taggar], at: tidsstämpel }
+  let state = { version: 1, seen: {}, tags: START_TAGS.slice() };
+  let saveTimer = null, dirty = false;
+  async function loadState() {
+    try {
+      const r = await content("files/download", { path: STATE_PATH });
+      const s = await r.json();
+      state = { version: 1, seen: s.seen || {}, tags: (s.tags && s.tags.length) ? s.tags : START_TAGS.slice() };
+    } catch (e) {
+      if (e.status === 409) return; // finns inte än – första gången
+      throw e;
+    }
+  }
+  function scheduleSave(now = false) {
+    dirty = true;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveState, now ? 0 : 2500);
+  }
+  let saving = Promise.resolve(true);
+  function saveState() {
+    saving = saving.then(async () => {
+      if (!dirty) return true;
+      dirty = false;
+      try {
+        await content("files/upload", { path: STATE_PATH, mode: "overwrite", mute: true }, JSON.stringify(state));
+        return true;
+      } catch (e) {
+        dirty = true;
+        toast("Kunde inte spara – försöker igen");
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(saveState, 8000);
+        return false;
+      }
+    });
+    return saving;
+  }
+
+  // Stopp: bilden som visas räknas inte som visad, och allt sparas innan man stänger.
+  let paused = false;
+  async function stop() {
+    if (paused || busy) return;
+    paused = true;
+    clearTimeout(saveTimer);
+    setButtons(false);
+    $("stop").disabled = true;
+    showMsg("Sparar…");
+    const ok = await saveState() && !dirty;
+    showMsg(ok
+      ? "<p>⏸ Pausat. Allt är sparat – du kan stänga sidan.</p><p>Bilden du tittade på räknas inte som visad.</p><button class='big primary' id='resumeBtn'>Fortsätt sortera</button>"
+      : "<p>⚠️ Kunde inte spara just nu. Kolla nätet och försök igen innan du stänger.</p><button class='big primary' id='resumeBtn'>Tillbaka</button>");
+    $("resumeBtn").addEventListener("click", () => {
+      paused = false;
+      $("stop").disabled = false;
+      if (current) { current.keep = true; showNext({ id: current.id, url: current.url }); } else showNext();
+    });
+  }
+  $("stop").addEventListener("click", stop);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveState(); });
+
+  // ---------- Fillistan (cache + ändringar) ----------
+  // files: id -> { p: path_display, l: path_lower, r: rev, t: client_modified }
+  let files = {};
+  async function syncFiles() {
+    const cached = await idb.get("files");
+    let cursor = await idb.get("cursor");
+    if (cached && cursor) files = cached; else { files = {}; cursor = null; }
+
+    const apply = entries => {
+      for (const e of entries) {
+        if (e[".tag"] === "file" && IMAGE_RE.test(e.name)) {
+          files[e.id] = { p: e.path_display, l: e.path_lower, r: e.rev, t: e.client_modified };
+        } else if (e[".tag"] === "deleted") {
+          for (const id in files) if (files[id].l === e.path_lower) { delete files[id]; break; }
+        }
+      }
+    };
+
+    let res;
+    try {
+      res = cursor
+        ? await rpc("files/list_folder/continue", { cursor })
+        : await rpc("files/list_folder", { path: FOLDER, recursive: false, limit: 2000 });
+    } catch (e) {
+      if (cursor && e.status === 409) { await idb.set("cursor", null); return syncFiles(); } // cursorn har gått ut
+      if (e.status === 409 && /not_found/.test(e.body || "")) throw new Error("Hittar inte mappen " + FOLDER + " i din Dropbox.");
+      throw e;
+    }
+    apply(res.entries);
+    while (res.has_more) {
+      showMsg("Hämtar fillistan… " + fmtN(Object.keys(files).length) + " bilder hittills");
+      res = await rpc("files/list_folder/continue", { cursor: res.cursor });
+      apply(res.entries);
+    }
+    await idb.set("files", files);
+    await idb.set("cursor", res.cursor);
+  }
+
+  // ---------- Kö och visning ----------
+  let unseen = [];          // id:n som inte visats
+  let queue = [];           // { id, url: Promise<string> }
+  let current = null;
+  const undoStack = [];
+  let busy = false;
+
+  function rebuildUnseen() { unseen = Object.keys(files).filter(id => !state.seen[id]); }
+  function pickRandom() {
+    const taken = new Set([current && current.id, ...queue.map(q => q.id)]);
+    for (let tries = 0; tries < 50 && unseen.length; tries++) {
+      const id = unseen[Math.floor(Math.random() * unseen.length)];
+      if (!taken.has(id)) return id;
+    }
+    return null;
+  }
+  function fetchThumb(id) {
+    const f = files[id];
+    return content("files/get_thumbnail_v2", {
+      resource: { ".tag": "path", path: f.p }, format: "jpeg", size: THUMB_SIZE, mode: "bestfit",
+    }).then(r => r.blob()).then(b => URL.createObjectURL(b));
+  }
+  function fillQueue() {
+    while (queue.length < PREFETCH) {
+      const id = pickRandom();
+      if (!id) break;
+      const item = { id, url: fetchThumb(id) };
+      item.url.catch(() => {});
+      queue.push(item);
+    }
+  }
+  async function showNext(item) {
+    if (current && current.urlStr && !current.keep) URL.revokeObjectURL(current.urlStr);
+    current = null;
+    current = item || queue.shift() || null;
+    if (!current) { const id = pickRandom(); if (id) current = { id }; }
+    if (current && !current.url) current.url = fetchThumb(current.id);
+    fillQueue();
+    updateInfo();
+    if (!current) { showMsg("🎉 Alla bilder är sorterade!"); setButtons(false); return; }
+    setButtons(false);
+    try {
+      current.urlStr = await current.url;
+      const img = $("photo");
+      img.src = current.urlStr;
+      img.hidden = false; $("msg").hidden = true;
+      const f = files[current.id];
+      const d = f && f.t ? new Date(f.t) : null;
+      $("meta").textContent = d ? d.toLocaleDateString("sv-SE", { weekday: "short", year: "numeric", month: "long", day: "numeric" }) + " · " + f.p.split("/").pop() : (f ? f.p : "");
+      setButtons(true);
+    } catch (e) {
+      // Bilden går inte att visa (t.ex. raderad sedan listan hämtades) – hoppa över.
+      unseen = unseen.filter(x => x !== current.id);
+      current = null;
+      showNext();
+    }
+  }
+  function updateInfo() {
+    const done = Object.keys(state.seen).length;
+    $("info").innerHTML = "<b>" + fmtN(unseen.length) + "</b> kvar · " + fmtN(done) + " sorterade";
+  }
+  function setButtons(on) {
+    ["btnDelete", "btnKeep", "btnTag"].forEach(id => $(id).disabled = !on);
+    $("undo").disabled = undoStack.length === 0;
+    disarm();
+  }
+
+  // ---------- Beslut ----------
+  function markSeen(id, rec) {
+    state.seen[id] = { ...rec, at: Date.now() };
+    unseen = unseen.filter(x => x !== id);
+    scheduleSave();
+  }
+
+  async function decide(kind, tags) {
+    if (!current || busy) return;
+    busy = true;
+    const id = current.id, f = files[id], item = current;
+    setButtons(false);
+    try {
+      if (kind === "keep") {
+        markSeen(id, { d: "k" });
+        undoStack.push({ kind, id, f, item });
+      } else if (kind === "tag") {
+        await Promise.all(tags.map(t => rpc("files/tags/add", { path: f.p, tag_text: t })));
+        markSeen(id, { d: "t", t: tags });
+        undoStack.push({ kind, id, f, item, tags });
+      } else if (kind === "delete") {
+        await rpc("files/delete_v2", { path: f.p });
+        markSeen(id, { d: "x" });
+        delete files[id];
+        idb.set("files", files);
+        undoStack.push({ kind, id, f, item });
+        toast("Slängd");
+      }
+      if (undoStack.length > 30) undoStack.shift();
+      busy = false;
+      showNext();
+    } catch (e) {
+      busy = false;
+      setButtons(true);
+      toast("Det gick inte: " + (e.message || e).toString().slice(0, 80), 4000);
+    }
+  }
+
+  async function undo() {
+    const last = undoStack.pop();
+    if (!last || busy) return;
+    busy = true;
+    setButtons(false);
+    try {
+      if (last.kind === "tag") {
+        await Promise.all(last.tags.map(t => rpc("files/tags/remove", { path: last.f.p, tag_text: t }).catch(() => {})));
+      } else if (last.kind === "delete") {
+        await rpc("files/restore", { path: last.f.p, rev: last.f.r });
+        files[last.id] = last.f;
+        idb.set("files", files);
+      }
+      delete state.seen[last.id];
+      scheduleSave();
+      if (current) { current.keep = true; queue.unshift({ id: current.id, url: current.url }); }
+      if (!unseen.includes(last.id)) unseen.push(last.id);
+      busy = false;
+      toast("Ångrat");
+      showNext({ id: last.id, url: fetchThumb(last.id) });
+    } catch (e) {
+      undoStack.push(last);
+      busy = false;
+      setButtons(true);
+      toast("Kunde inte ångra: " + (e.message || e).toString().slice(0, 80), 4000);
+    }
+  }
+
+  // Släng kräver två tryck.
+  let armTimer = null;
+  function disarm() {
+    clearTimeout(armTimer);
+    $("btnDelete").classList.remove("armed");
+    $("btnDelete").querySelector(".lbl").textContent = "Släng";
+  }
+  $("btnDelete").addEventListener("click", () => {
+    const b = $("btnDelete");
+    if (b.classList.contains("armed")) { disarm(); decide("delete"); return; }
+    b.classList.add("armed");
+    b.querySelector(".lbl").textContent = "Tryck igen";
+    armTimer = setTimeout(disarm, 3000);
+  });
+  $("btnKeep").addEventListener("click", () => decide("keep"));
+  $("undo").addEventListener("click", undo);
+
+  // ---------- Taggpanelen ----------
+  let selected = new Set();
+  function renderSheet() {
+    const box = $("groups");
+    box.innerHTML = "";
+    for (const g of GROUPS) {
+      const tags = state.tags.filter(t => (t.group || "Övrigt") === g);
+      if (!tags.length) continue;
+      const h = document.createElement("h3"); h.textContent = g; box.appendChild(h);
+      const wrap = document.createElement("div"); wrap.className = "chips";
+      for (const t of tags) {
+        const tt = toTagText(t.label);
+        const c = document.createElement("button");
+        c.className = "chip" + (selected.has(tt) ? " on" : "");
+        c.textContent = t.label;
+        c.addEventListener("click", () => { selected.has(tt) ? selected.delete(tt) : selected.add(tt); renderSheet(); });
+        wrap.appendChild(c);
+      }
+      box.appendChild(wrap);
+    }
+    $("sheetDone").disabled = selected.size === 0;
+  }
+  function openSheet() { if (!current) return; selected = new Set(); renderSheet(); $("sheet").classList.add("open"); }
+  function closeSheet() { $("sheet").classList.remove("open"); }
+  $("btnTag").addEventListener("click", openSheet);
+  $("sheetCancel").addEventListener("click", closeSheet);
+  $("sheet").addEventListener("click", e => { if (e.target === $("sheet")) closeSheet(); });
+  $("sheetDone").addEventListener("click", () => { const tags = [...selected]; closeSheet(); decide("tag", tags); });
+  function addTag() {
+    const label = $("newTag").value.trim();
+    if (!label) return;
+    const tt = toTagText(label);
+    if (!state.tags.some(t => toTagText(t.label) === tt)) {
+      state.tags.push({ label, group: $("newGroup").value });
+      scheduleSave();
+    }
+    selected.add(tt);
+    $("newTag").value = "";
+    renderSheet();
+  }
+  $("addTag").addEventListener("click", addTag);
+  $("newTag").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addTag(); } });
+
+  // Tangentbord på datorn: D = släng (två gånger), K = behåll, M = märk, Z = ångra.
+  document.addEventListener("keydown", e => {
+    if ($("sheet").classList.contains("open") || e.target.tagName === "INPUT") return;
+    const k = e.key.toLowerCase();
+    if (k === "d") $("btnDelete").click();
+    else if (k === "k" || k === "arrowright") $("btnKeep").click();
+    else if (k === "m") $("btnTag").click();
+    else if (k === "z") $("undo").click();
+    else if (k === "s" || k === "escape") $("stop").click();
+  });
+
+  // ---------- Meny ----------
+  $("menu").addEventListener("click", () => {
+    if (confirmLogout()) { ls.del("fs.access"); ls.del("fs.refresh"); ls.del("fs.expires"); location.reload(); }
+  });
+  let logoutArmed = false;
+  function confirmLogout() {
+    if (logoutArmed) return true;
+    logoutArmed = true; toast("Tryck ⋯ igen för att logga ut");
+    setTimeout(() => logoutArmed = false, 3000);
+    return false;
+  }
+
+  // ---------- Start ----------
+  async function start() {
+    try {
+      await handleRedirect();
+      if (!ls.get("fs.refresh")) {
+        showMsg("<p>Sortera bilderna i Camera Uploads: släng, behåll eller märk upp.</p><button class='big primary' id='loginBtn'>Logga in med Dropbox</button>");
+        $("loginBtn").addEventListener("click", login);
+        return;
+      }
+      $("menu").hidden = false;
+      $("stop").hidden = false;
+      showMsg("Hämtar dina tidigare val…");
+      await idb.open();
+      await loadState();
+      showMsg("Hämtar fillistan…");
+      await syncFiles();
+      rebuildUnseen();
+      showNext();
+    } catch (e) {
+      if (e.message === "NOT_LOGGED_IN") { ls.del("fs.refresh"); return start(); }
+      showMsg("😵 " + (e.message || e) + "<br><br><button class='small-btn' onclick='location.reload()'>Försök igen</button>");
+    }
+  }
+  start();
+})();
+</script>
+</body>
+</html>
