@@ -1,18 +1,18 @@
 {#- The menu for the page's language. "other" is the same page in the other language, set in base.njk. -#}
 {%- set navLang = lang or "sv" -%}
-{%- set otherLang = "sv" if navLang == "en" else "en" -%}
+{%- set otherUrl = other.url if other else ('/' if navLang == 'en' else '/en/') -%}
 <nav class="nav container">
       <a href="{{ '/en/' if navLang == 'en' else '/' }}" class="logo">Falk AI</a>
+      <div class="lang-toggle" role="group" aria-label="{{ 'language' | t(navLang) }}">
+        {%- if navLang == "sv" %}<span aria-current="true">SV</span><a href="{{ otherUrl }}" hreflang="en" lang="en" title="Read in English">EN</a>
+        {%- else %}<a href="{{ otherUrl }}" hreflang="sv" lang="sv" title="Läs på svenska">SV</a><span aria-current="true">EN</span>{% endif -%}
+      </div>
       <button class="nav-toggle" aria-label="{{ 'menu_open' | t(navLang) }}" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>
       <ul class="nav-links">
         {%- for item in site.menu[navLang] %}
-        {%- if item.switch %}
-        <li><a href="{{ other.url if other else ('/' if navLang == 'en' else '/en/') }}" hreflang="{{ otherLang }}" lang="{{ otherLang }}" class="lang-switch">{{ 'switch_label' | t(navLang) }}</a></li>
-        {%- else %}
         <li><a href="{{ item.link }}"{% if item.button %} class="btn-nav"{% endif %}{% if item.link == page.url %} aria-current="page"{% endif %}>{{ item.text }}</a></li>
-        {%- endif %}
         {%- endfor %}
       </ul>
     </nav>

@@ -11,12 +11,23 @@ const LAYOUTS = ["base", "page", "post", "home", "hero"];
 const LANGS = ["sv", "en"];
 
 // Interface texts per language (src/_data/strings.yaml). Every key must exist in every language.
-const STRINGS = yaml.load(fs.readFileSync("src/_data/strings.yaml", "utf8"));
-for (const l of LANGS) for (const key of Object.keys(STRINGS.sv)) {
-  if (!(key in STRINGS[l])) throw new Error(`strings.yaml: "${key}" is missing under "${l}".`);
-}
+// Read again whenever the file changes, so that edits show up in the preview without a restart.
+const STRINGS_FILE = "src/_data/strings.yaml";
+let strings, stringsTime;
+const loadStrings = () => {
+  const time = fs.statSync(STRINGS_FILE).mtimeMs;
+  if (time === stringsTime) return strings;
+  const s = yaml.load(fs.readFileSync(STRINGS_FILE, "utf8"));
+  for (const l of LANGS) for (const key of Object.keys(s.sv)) {
+    if (!(key in s[l])) throw new Error(`strings.yaml: "${key}" is missing under "${l}".`);
+  }
+  strings = s; stringsTime = time;
+  return s;
+};
+loadStrings();
 const t = (key, lang = "sv") => {
-  const text = (STRINGS[lang] || STRINGS.sv)[key];
+  const s = loadStrings();
+  const text = (s[lang] || s.sv)[key];
   if (text === undefined) throw new Error(`strings.yaml has no "${key}".`);
   return text;
 };

@@ -4,7 +4,7 @@
 # A key missing in one language stops the build.
 
 sv:
-  switch_label: English
+  language: Språk
   menu_open: Öppna menyn
   menu_close: Stäng menyn
   contact: Kontakt
@@ -18,7 +18,7 @@ sv:
   months: [januari, februari, mars, april, maj, juni, juli, augusti, september, oktober, november, december]
 
 en:
-  switch_label: Svenska
+  language: Language
   menu_open: Open menu
   menu_close: Close menu
   contact: Contact
