@@ -15,6 +15,9 @@
 /en
 /en/
 /en.html
+/en/about/
+/en/books/
+/en/media/
 /bocker/
 /bocker/huset.html
 /bocker/huset.md

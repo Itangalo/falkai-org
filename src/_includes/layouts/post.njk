@@ -4,7 +4,7 @@ layout: base
   <section class="page-header">
     <div class="container">
       <h1>{{ title }}</h1>
-      <p>{{ page.date | svDate }}{% if imported %} &middot; Ursprungligen publicerat på Falk AI:s tidigare webbplats.{% endif %}</p>
+      <p>{{ page.date | longDate(lang) }}{% if imported %} &middot; {{ 'imported' | t(lang) }}{% endif %}</p>
     </div>
   </section>
 

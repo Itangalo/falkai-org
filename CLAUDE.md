@@ -4,10 +4,11 @@ Johans webbplats. Innehållet är Markdown-filer i `src/`, som Eleventy bygger t
 
 ## Mappar
 
-- `src/` – sidor som sköts genom ramverket: startsidan, Om mig, Texter, CV, Medieklipp, English, Böcker, Skola, Länktips, Verktygslåda, bloggen och några textsidor. Filnamnet är adressen: `src/skola.md` blir `/skola/`.
+- `src/` – sidor som sköts genom ramverket: startsidan, Om mig, Texter, CV, Medieklipp, Böcker, Skola, Länktips, Verktygslåda, bloggen och några textsidor. Filnamnet är adressen: `src/skola.md` blir `/skola/`.
 - `src/blogg/` – blogginlägg, en fil per inlägg. Gamla inlägg har `permalink` med WordPress-adressen (`/2024/06/04/…/`), så gamla länkar fungerar.
-- `src/bocker/` – en fil per bok. Används på `/bocker/`, startsidan och `/en/`.
-- `src/_data/` – `site.yaml` (meny, sidfot, kontaktuppgifter, sociala länkar), `media.yaml` (medieklipp), `testimonials.yaml` (omdömen) och `redirects.yaml` (gamla adresser som skickas vidare).
+- `src/en/` – de engelska sidorna (`/en/`, `/en/about/`, `/en/books/`, `/en/media/`). Se "Två språk" nedan.
+- `src/bocker/` – en fil per bok, med engelsk titel och text under `english`. Används på `/bocker/`, startsidan och de engelska sidorna.
+- `src/_data/` – `strings.yaml` (små gränssnittsord per språk), `site.yaml` (meny per språk, sidfot, kontaktuppgifter, sociala länkar), `media.yaml` (medieklipp), `testimonials.yaml` (omdömen) och `redirects.yaml` (gamla adresser som skickas vidare).
 - `src/_includes/layouts/` – sidmallar. Utseendet ligger i `static/style.css`.
 - `static/` – kopieras orört till sajten. Här ligger allt som sköts fristående från ramverket: länksidorna (`static/p/`), glosorna (`static/glosor/`), Lyssna (`static/lyssna/`), Sagan om Huset (`static/bocker/huset.*`), bilder, `style.css` och tekniska filer (CNAME, Bing, IndexNow).
 - `scripts/` – kontroll och publicering.
@@ -37,7 +38,17 @@ Två små tillägg till vanlig Markdown:
 
 Externa länkar öppnas automatiskt i ny flik.
 
-Layouten väljs i frontmatter med `layout`: `page` (vanlig sida med mörkt sidhuvud – rubriker `##` blir egna avsnitt), `hero` (sidhuvud med etikett och ev. bild, som Medieklipp och CV), `home` (startsidan och `/en/` – `hero.photo: true` visar bilden i färg, annars får den sajtens blågrå ton), `post` (sätts automatiskt i `src/blogg/`) eller `base` (bara meny och sidfot, som `/om/`). Bygget stoppar vid okänd layout eller sektion.
+Layouten väljs i frontmatter med `layout`: `page` (vanlig sida med mörkt sidhuvud – rubriker `##` blir egna avsnitt), `hero` (sidhuvud med etikett och ev. bild, som Medieklipp och CV), `home` (startsidorna `/` och `/en/` – `hero.photo: true` visar bilden i färg, annars får den sajtens blågrå ton), `post` (sätts automatiskt i `src/blogg/`) eller `base` (bara meny och sidfot, som `/om/`). Bygget stoppar vid okänd layout eller sektion.
+
+## Två språk (ECHO 2026-11-29)
+
+Svenska ligger i roten och engelska under `/en/`. Hela metoden, och hur den kan återanvändas, står i `docs/two-languages.md`. Det viktigaste:
+
+- Allt i `src/en/` är engelska (`src/en/en.json` sätter `lang: en`). En sida på annat ställe kan själv ange `lang: en`, som de engelska blogginläggen gör.
+- Två sidor som är samma sida på två språk har samma `translation` i frontmatter, t.ex. `translation: about` i både `om.md` och `en/about.md`. Språkväxlaren i menyn går då direkt mellan dem, och sökmotorerna får `hreflang`. Utan partner går växlaren till andra språkets startsida. Bygget stoppar om en nyckel saknar partner eller används två gånger på samma språk.
+- Ändras en sida som har en översättning ska den andra uppdateras i samma ändring, eller så säger du till Johan att den halkat efter.
+- Menyn per språk står i `site.yaml`, de små orden i komponenter och mallar i `strings.yaml`. Skriv aldrig gränssnittstext direkt i en mall eller komponent.
+- Data som finns på båda språken är ett objekt med engelska fält (böckernas `english`, länkarnas `en`), inte två filer.
 
 ## Vanliga uppgifter
 
@@ -45,7 +56,7 @@ Layouten väljs i frontmatter med `layout`: `page` (vanlig sida med mörkt sidhu
 - Nytt medieklipp: lägg till det överst under rätt år i `archive` i `src/_data/media.yaml`. Ska det synas med bild bland utvalda inslag, lägg det också överst i `featured` (bild i `static/images/` eller YouTube-miniatyr).
 - Nytt omdöme: `src/_data/testimonials.yaml`. Omdömena visas på `/media/#omdomen`, inte längre på startsidan.
 - Ändra menyn, sidfoten eller kontaktuppgifterna: `src/_data/site.yaml`. Menyn används också av `/nav.js`, som fristående sidor (Lyssna) laddar.
-- Ny bok: en fil i `src/bocker/` med `title`, `publisher`, `meta`, `cover`, `order` och `links`, och beskrivningen som brödtext.
+- Ny bok: en fil i `src/bocker/` med `title`, `publisher`, `meta`, `cover`, `order` och `links`, och beskrivningen som brödtext. För de engelska sidorna: `english` med `title`, `meta` och `text`, och `en` på de länkar som ska synas där. En bok utan `english` visas bara på svenska.
 - Ny länksida: `echo/prompt_links.py` i Falk AI-mappen skriver till `static/p/SLUG/` och publicerar. Handgjorda länksidor läggs också i `static/p/SLUG/`, med enkel sidhuvudlänk till startsidan (se någon befintlig sida). Lägg till adressen i `scripts/required-urls.txt`, eftersom QR-koder pekar dit.
 - Uppdatera glosorna: ändra i `static/glosor/`, committa och kör `npm run deploy`.
 - En sida byter adress: lägg in den gamla adressen i `src/_data/redirects.yaml` och behåll den i `scripts/required-urls.txt`.

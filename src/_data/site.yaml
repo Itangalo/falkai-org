@@ -10,24 +10,42 @@ phone_link: "+46704249058"
 footer: © 2026 Johan Falk · Falk AI · Org.nr 559507-3908
 photos: https://www.dropbox.com/scl/fo/gepoi703bk89acgrvpe7z/ACJn73s-A_na-qWvBqYVdLM?rlkey=g823ehehicxn63igiby6kkh7f&dl=0
 
+# The menu, one list per language. "switch: true" is the language switcher: it links to the same page
+# in the other language when there is one (pages paired by "translation" in their frontmatter), otherwise
+# to the other language's home page. Its text comes from src/_data/strings.yaml.
 menu:
-  - text: Om mig
-    link: /om/
-  - text: Texter
-    link: /texter/
-  - text: Scenario Lab
-    link: /#scenario-lab
-  - text: Media
-    link: /media/
-  - text: Böcker
-    link: /bocker/
-  - text: English
-    link: /en/
-  - text: Kontakt
-    link: /#kontakt
-    button: true
+  sv:
+    - text: Om mig
+      link: /om/
+    - text: Texter
+      link: /texter/
+    - text: Scenario Lab
+      link: /#scenario-lab
+    - text: Media
+      link: /media/
+    - text: Böcker
+      link: /bocker/
+    - switch: true
+    - text: Kontakt
+      link: /#kontakt
+      button: true
+  en:
+    - text: About
+      link: /en/about/
+    - text: Writing
+      link: /en/#writing
+    - text: Scenario Lab
+      link: /en/#scenario-lab
+    - text: Media
+      link: /en/media/
+    - text: Books
+      link: /en/books/
+    - switch: true
+    - text: Contact
+      link: /en/#contact
+      button: true
 
-# Social links on the contact sections. "en: true" also shows the link on /en/.
+# Social links on the contact sections. "en: true" also shows the link on the English pages.
 social:
   - text: LinkedIn
     link: https://www.linkedin.com/in/johanfalk/

@@ -1,4 +1,5 @@
 ---
+translation: about
 layout: base
 title: Om Johan Falk
 description: "Jag arbetar med analys och policyfrågor inom AI, med fokus på globala risker. Forskarutbildad vetenskapsjournalist, fysiker, lärare och författare."

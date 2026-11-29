@@ -1,4 +1,5 @@
 ---
+translation: media
 layout: hero
 title: Medieklipp och föreläsningar
 head_title: Medieklipp och föreläsningar · Johan Falk

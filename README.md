@@ -36,8 +36,8 @@ Allt mellan början och slutet är vanlig Markdown.
 
 | Komponent | Vad den gör | Används på |
 | :- | :- | :- |
-| `{% section "namn" %}` … `{% endsection %}` | Ett band över hela bredden. Namnet bestämmer utseendet: `credibility`, `services`, `about`, `books`, `contact`, `media`, `bio`, `career`, `cv`. Ett andra värde sätter ankarnamnet, t.ex. `{% section "contact", "contact" %}`. | Startsidan, /en/, /om/, /cv/, /media/ |
-| `{% column %}` … `{% endcolumn %}` | En kolumn i ett band med kolumner (`about`, `contact`, `bio`). | Startsidan, /en/, /om/ |
+| `{% section "namn" %}` … `{% endsection %}` | Ett band över hela bredden. Namnet bestämmer utseendet: `credibility`, `services`, `about`, `books`, `contact`, `media`, `bio`, `career`, `cv`. Ett andra värde sätter ankarnamnet, t.ex. `{% section "contact", "contact" %}`. | Startsidorna, /om/, /cv/, /media/ |
+| `{% column %}` … `{% endcolumn %}` | En kolumn i ett band med kolumner (`about`, `contact`, `bio`). | Startsidorna, /om/ |
 | `{% intro "bild.jpg", "alt-text" %}` … `{% endintro %}` | Text bredvid ett porträtt, överst på en sida. | /om/ |
 | `{% facts_card %}` … `{% endfacts_card %}` | Faktarutan bredvid texten. En punkt som börjar med en symbol får symbolen som ikon. | /om/ |
 | `{% timeline %}` … `{% endtimeline %}` | En tidslinje. Varje `#### år` börjar ett steg, följt av `**titel**` och text. | /om/, /cv/ |
@@ -53,10 +53,10 @@ Skriv en vanlig punktlista mellan början och slutet.
 | `{% links %}` | `[Namn](adress) – beskrivning` | /skola/, /lanktips/ |
 | `{% podcasts %}` | `[Namn](adress) – beskrivning` | /lanktips/ |
 | `{% tools %}` | `[namn](adress) – beskrivning`, eller `**Rubrik** text` | /verktygslada/, /varfor-ar-ai-viktigt/ |
-| `{% services %}` | `**Rubrik** text` | Startsidan, /en/ |
+| `{% services %}` | `**Rubrik** text` | Startsidorna |
 | `{% publications %}` | `[Namn](adress) – beskrivning`, som kort. Med `"articles"`: mindre kort där beskrivningen (tidning · datum) blir en etikett ovanför rubriken. | Startsidan, /texter/ |
-| `{% facts %}` | `**8** böcker om AI` | Startsidan, /en/ |
-| `{% press "Medverkat i" %}` | Ett namn. Punkter som börjar med ★ blir utmärkelser. | Startsidan, /en/ |
+| `{% facts %}` | `**8** böcker om AI` | Startsidorna |
+| `{% press "Medverkat i" %}` | Ett namn. Punkter som börjar med ★ blir utmärkelser. | Startsidorna |
 | `{% buttons %}` | `[Text](adress)`. Den första fylld, resten med kant. `"secondary"` ger bara kant, `"large"` en stor knapp. | Flera |
 
 ### Listor som fylls från andra filer
@@ -66,18 +66,21 @@ Skriv en vanlig punktlista mellan början och slutet.
 | Komponent | Visar | Innehållet finns i |
 | :- | :- | :- |
 | `{% posts %}` | Alla blogginlägg, nyast först | `src/blogg/` |
-| `{% books %}` | Bokomslagen | `src/bocker/` |
+| `{% books %}` | Bokomslagen (på engelska sidor: de böcker som har `english`) | `src/bocker/` |
 | `{% books "full" %}` | Böckerna med text och köplänkar | `src/bocker/` |
-| `{% books "en" %}` | Böckerna som har engelsk titel och text | `src/bocker/` |
 | `{% media "featured" %}` | Utvalda medieklipp med bild | `src/_data/media.yaml` |
 | `{% media "archive" %}` | Alla medverkanden per år | `src/_data/media.yaml` |
-| `{% media "english" %}` | Klippen på /en/ | `src/_data/media.yaml` |
+| `{% media "english" %}` | Klippen på /en/media/ | `src/_data/media.yaml` |
 | `{% testimonials %}` | Omdömen med `featured: true` som kort, övriga i en utfällbar ruta | `src/_data/testimonials.yaml` |
-| `{% contact_details %}` | Mejl, telefon och sociala länkar (`"en"` för den engelska varianten) | `src/_data/site.yaml` |
+| `{% contact_details %}` | Mejl, telefon och sociala länkar (internationellt nummer och färre länkar på engelska sidor) | `src/_data/site.yaml` |
 
 ### Små komponenter
 
 `{% sub "text" %}` (rad under en rubrik), `{% label "text" %}` (liten etikett ovanför en knapp), `{% eyebrow "text" %}` (liten rad ovanför huvudrubriken), `{% footnote "text" %}` (fotnot sist på sidan), `{% cv_note "text" %}` och `{% cv_language "In English", "english" %}` (bara på /cv/).
+
+## Två språk (ECHO 2026-11-29)
+
+Svenska ligger i roten, engelska i `src/en/`. Sidor som är översättningar av varandra delar en `translation`-nyckel, och menyns språkväxlare går mellan dem. Komponenterna väljer själva språk efter sidan. Se `docs/two-languages.md`.
 
 ## Sådant som sköts utanför ramverket
 

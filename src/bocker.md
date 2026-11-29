@@ -1,4 +1,5 @@
 ---
+translation: books
 layout: page
 title: Böcker om AI
 head_title: Böcker om AI · Johan Falk

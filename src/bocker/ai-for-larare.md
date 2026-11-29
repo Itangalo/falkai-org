@@ -7,9 +7,14 @@ order: 1
 quote: "Falks bok utmärker sig genom sin tydliga och systematiska struktur."
 english:
   title: AI for Teachers
-  text: A practical guide on what AI literacy is, and how to teach it. Praised for being concrete and applicable.
+  meta: "Natur & Kultur, October 2025 · In Swedish"
+  text: |
+    Most books on AI and schools are about how teachers can use AI as a tool. This book is about something else: how educators can help their students understand and handle AI – and why that is one of the most important things schools can do right now.
+
+    The book contains more than 40 "puzzle pieces" of AI literacy, adapted for different ages and subjects from preschool to adult education, along with more than 100 concrete activities.
 links:
   - text: "Köp boken"
+    en: "Buy the book (Swedish)"
     link: "https://nok.se/aiforlarare"
   - text: "Jämför priser →"
     link: "https://www.prisjakt.nu/produkt.php?p=15725504"

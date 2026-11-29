@@ -1,11 +1,14 @@
+{%- set other = collections.all | counterpart(translation, lang) -%}
 <!DOCTYPE html>
-<html lang="{{ lang or 'sv' }}">
+<html lang="{{ lang }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ head_title or (title + " · " + site.title) }}</title>
   {% if description %}<meta name="description" content="{{ description }}">{% endif %}
   {% if noindex %}<meta name="robots" content="noindex, follow">{% else %}<link rel="canonical" href="{{ site.url }}{{ page.url }}">{% endif %}
+  {% if other %}<link rel="alternate" hreflang="{{ lang }}" href="{{ site.url }}{{ page.url }}">
+  <link rel="alternate" hreflang="{{ other.data.lang }}" href="{{ site.url }}{{ other.url }}">{% endif %}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
@@ -24,7 +27,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <p>{{ site.footer }}</p>
-      <a href="/#kontakt">Kontakt</a>
+      <a href="{{ 'contact_link' | t(lang) }}">{{ 'contact' | t(lang) }}</a>
     </div>
   </footer>
   <script src="/nav.js"></script>

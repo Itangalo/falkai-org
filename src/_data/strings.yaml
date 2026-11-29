@@ -1,0 +1,32 @@
+# Short interface texts that layouts and components show, per language.
+# Page text is never here – only the small fixed words around it (menu labels, buttons inside components, date words).
+# Used with the "t" filter in layouts ({{ "contact" | t(lang) }}) and the t() helper in eleventy.config.js.
+# A key missing in one language stops the build.
+
+sv:
+  switch_label: English
+  menu_open: Öppna menyn
+  menu_close: Stäng menyn
+  contact: Kontakt
+  contact_link: /#kontakt
+  copy_text: Kopiera text
+  download_photos: Ladda hem profilbilder →
+  cover: Omslag
+  show_all: Visa alla
+  show_more_testimonials: Visa fler omdömen
+  imported: Ursprungligen publicerat på Falk AI:s tidigare webbplats.
+  months: [januari, februari, mars, april, maj, juni, juli, augusti, september, oktober, november, december]
+
+en:
+  switch_label: Svenska
+  menu_open: Open menu
+  menu_close: Close menu
+  contact: Contact
+  contact_link: /en/#contact
+  copy_text: Copy text
+  download_photos: Download profile photos →
+  cover: Cover
+  show_all: Show all
+  show_more_testimonials: Show more testimonials
+  imported: Originally published on Falk AI's previous website.
+  months: [January, February, March, April, May, June, July, August, September, October, November, December]

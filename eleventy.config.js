@@ -3,11 +3,27 @@
 // and the named components used in page bodies are defined below.
 // Everything in static/ is copied to the site as it is (link pages, glosor, lyssna and more).
 
+import fs from "node:fs";
 import yaml from "js-yaml";
 import markdownIt from "markdown-it";
 
 const LAYOUTS = ["base", "page", "post", "home", "hero"];
-const MONTHS = ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"];
+const LANGS = ["sv", "en"];
+
+// Interface texts per language (src/_data/strings.yaml). Every key must exist in every language.
+const STRINGS = yaml.load(fs.readFileSync("src/_data/strings.yaml", "utf8"));
+for (const l of LANGS) for (const key of Object.keys(STRINGS.sv)) {
+  if (!(key in STRINGS[l])) throw new Error(`strings.yaml: "${key}" is missing under "${l}".`);
+}
+const t = (key, lang = "sv") => {
+  const text = (STRINGS[lang] || STRINGS.sv)[key];
+  if (text === undefined) throw new Error(`strings.yaml has no "${key}".`);
+  return text;
+};
+const longDate = (date, lang = "sv") => {
+  const d = new Date(date);
+  return `${d.getUTCDate()} ${t("months", lang)[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+};
 
 export default function (eleventyConfig) {
   // --- Markdown ------------------------------------------------------------
@@ -104,6 +120,34 @@ export default function (eleventyConfig) {
   });
   for (const name of LAYOUTS) eleventyConfig.addLayoutAlias(name, `layouts/${name}.njk`);
 
+  // --- Languages -----------------------------------------------------------
+  // Swedish is the default and lives at the root. English pages are in src/en/ (en.json sets lang: en),
+  // and a page elsewhere can say "lang: en" itself (as English blog posts do).
+  // Two pages that are the same page in two languages share a "translation" key in their frontmatter.
+  eleventyConfig.addGlobalData("lang", "sv");
+  eleventyConfig.addFilter("t", (key, lang) => t(key, lang));
+  // collections.all | counterpart(translation, lang) → the same page in the other language, or nothing.
+  eleventyConfig.addFilter("counterpart", (all, key, lang) =>
+    key ? (all || []).find((p) => p.data.translation === key && p.data.lang !== lang) : undefined
+  );
+  // The build stops if a translation key is used twice in one language or has no page in the other language.
+  eleventyConfig.addCollection("translations", (api) => {
+    const byKey = {};
+    for (const p of api.getAll()) {
+      const key = p.data.translation;
+      if (!key) continue;
+      const lang = p.data.lang;
+      byKey[key] = byKey[key] || {};
+      if (byKey[key][lang]) throw new Error(`translation "${key}" is used by two ${lang} pages: ${byKey[key][lang]} and ${p.inputPath}`);
+      byKey[key][lang] = p.inputPath;
+    }
+    for (const [key, pages] of Object.entries(byKey)) {
+      const missing = LANGS.filter((l) => !pages[l]);
+      if (missing.length) throw new Error(`translation "${key}" (${Object.values(pages).join(", ")}) has no ${missing.join("/")} page.`);
+    }
+    return Object.entries(byKey).map(([key, pages]) => ({ key, ...pages }));
+  });
+
   // --- Collections ---------------------------------------------------------
   eleventyConfig.addCollection("posts", (api) =>
     api.getFilteredByGlob("src/blogg/*.md").sort((a, b) => b.date - a.date)
@@ -113,8 +157,9 @@ export default function (eleventyConfig) {
   );
 
   // --- Filters -------------------------------------------------------------
-  const svDate = (date) => { const d = new Date(date); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+  const svDate = (date) => longDate(date, "sv");
   eleventyConfig.addFilter("svDate", svDate);
+  eleventyConfig.addFilter("longDate", (date, lang) => longDate(date, lang));
   eleventyConfig.addFilter("isoDate", (date) => new Date(date).toISOString().slice(0, 10));
   eleventyConfig.addFilter("md", (text) => render(text || ""));
   eleventyConfig.addFilter("mdInline", (text) => inline(text || ""));
@@ -184,10 +229,10 @@ export default function (eleventyConfig) {
 
   // {% copy_text %} text {% endcopy_text %} – a presentation text with a copy button and a link to profile photos.
   eleventyConfig.addPairedShortcode("copy_text", function (content) {
-    const site = this.ctx.site;
+    const site = this.ctx.site, lang = this.ctx.lang;
     return block(`<div class="presentation-text">\n${render(content)}\n` +
-      `<button class="copy-btn" onclick="navigator.clipboard.writeText(this.previousElementSibling.textContent.trim())">Kopiera text</button>\n` +
-      `<a href="${esc(site.photos)}" target="_blank" class="copy-btn">Ladda hem profilbilder →</a></div>`);
+      `<button class="copy-btn" onclick="navigator.clipboard.writeText(this.previousElementSibling.textContent.trim())">${esc(t("copy_text", lang))}</button>\n` +
+      `<a href="${esc(site.photos)}" target="_blank" class="copy-btn">${esc(t("download_photos", lang))}</a></div>`);
   });
 
   // {% timeline %} #### year, **title**, text {% endtimeline %} – a vertical timeline.
@@ -295,7 +340,8 @@ export default function (eleventyConfig) {
   // --- List blocks filled from other files ---------------------------------
   // {% contact_details %} – email, phone and social links, from src/_data/site.yaml.
   // {% contact_details "en" %} shows the international phone number and only the links marked "en: true".
-  eleventyConfig.addShortcode("contact_details", function (lang) {
+  // On English pages the English variant is chosen automatically.
+  eleventyConfig.addShortcode("contact_details", function (lang = this.ctx.lang) {
     const s = this.ctx.site;
     const social = lang === "en" ? s.social.filter((l) => l.en) : s.social;
     return block(`<ul class="contact-list"><li><a href="mailto:${s.email}">${s.email}</a></li><li><a href="tel:${s.phone_link}">${lang === "en" ? s.phone_intl : s.phone}</a></li></ul>` +
@@ -309,31 +355,36 @@ export default function (eleventyConfig) {
     const card = (t) => `<blockquote class="testimonial"><p>"${inline(t.quote)}"</p><footer><strong>${esc(t.name)}</strong>, ${inline(t.role)}</footer></blockquote>`;
     const featured = all.filter((t) => t.featured), rest = all.filter((t) => !t.featured);
     return block(`<div class="testimonials-list">${featured.map(card).join("\n")}</div>` +
-      (rest.length ? `<details class="media-archive testimonials-more"><summary>Visa fler omdömen (${rest.length})</summary><div class="testimonials-list">${rest.map(card).join("\n")}</div></details>` : ""));
+      (rest.length ? `<details class="media-archive testimonials-more"><summary>${esc(t("show_more_testimonials", this.ctx.lang))} (${rest.length})</summary><div class="testimonials-list">${rest.map(card).join("\n")}</div></details>` : ""));
   });
 
-  // {% books %} – covers of all books, linking to /bocker/; {% books "full" %} – every book with its text;
-  // {% books "en" %} – the books that have an "english" title and text, for /en/.
+  // {% books %} – covers of all books, linking to the books page; {% books "full" %} – every book with its text.
   // {% books "full", "A note" %} adds a short note in small type after the last book.
-  // From src/bocker/, one file per book.
+  // From src/bocker/, one file per book. On English pages each book's "english" fields are used
+  // (title, meta, text, and "en" on each link), and books without them are left out.
   eleventyConfig.addShortcode("books", function (full, note) {
-    const books = this.ctx.collections.books || [];
-    if (full === "en") {
-      return block(`<div class="books-grid">` + books.filter((b) => b.data.english).map((b) =>
-        `<div class="book-card book-card--en"><img class="book-cover" src="/images/${b.data.cover}" alt="Cover: ${esc(b.data.title)}"><h4>${esc(b.data.english.title)} <span class="book-original-title">(${esc(b.data.title)})</span></h4><p>${esc(b.data.publisher)}</p><p class="book-card-text">${inline(b.data.english.text)}</p></div>`
-      ).join("\n") + `</div>`);
-    }
+    const lang = this.ctx.lang, en = lang === "en";
+    const books = (this.ctx.collections.books || []).filter((b) => !en || b.data.english);
+    const page = en ? "/en/books/" : "/bocker/";
+    // The book in the page's language: title, the original title (on English pages), meta, description and links.
+    const v = (b) => {
+      const d = b.data, e = d.english || {};
+      if (!en) return { title: d.title, full: d.full_title || d.title, meta: d.meta, body: render(b.rawInput), quote: d.quote, links: d.links || [] };
+      return { title: e.title, full: e.full_title || e.title, original: d.full_title || d.title, meta: e.meta || d.meta, body: render(e.text || ""), quote: e.quote,
+        links: (d.links || []).filter((l) => l.en).map((l) => ({ text: l.en, link: l.link })) };
+    };
     if (full !== "full") {
-      return block(`<div class="books-grid">` + books.map((b) =>
-        `<div class="book-card"><a href="/bocker/#${b.page.fileSlug}"><img class="book-cover" src="/images/${b.data.cover}" alt="Omslag: ${esc(b.data.title)}"></a><h4>${esc(b.data.title)}</h4><p>${esc(b.data.publisher)}</p></div>`
-      ).join("\n") + `</div>`);
+      return block(`<div class="books-grid">` + books.map((b) => {
+        const x = v(b);
+        return `<div class="book-card"><a href="${page}#${b.page.fileSlug}"><img class="book-cover" src="/images/${b.data.cover}" alt="${esc(t("cover", lang))}: ${esc(x.title)}"></a><h4>${esc(x.title)}</h4><p>${esc(b.data.publisher)}</p></div>`;
+      }).join("\n") + `</div>`);
     }
     return block(`<div class="books-list">` + books.map((b) => {
-      const d = b.data;
-      const links = (d.links || []).map((l, n) => `<a href="${esc(l.link)}" target="_blank" class="${n ? "btn-secondary" : "btn-primary"}">${esc(l.text)}</a>`).join("\n");
-      return `<div class="book-entry" id="${b.page.fileSlug}"><img src="/images/${d.cover}" alt="Omslag: ${esc(d.full_title || d.title)}"><div class="book-entry-text">` +
-        `<h2>${esc(d.full_title || d.title)}</h2><p class="book-meta">${inline(d.meta)}</p>${render(b.rawInput)}` +
-        (d.quote ? `<blockquote class="book-quote">"${inline(d.quote)}"</blockquote>` : "") +
+      const x = v(b);
+      const links = x.links.map((l, n) => `<a href="${esc(l.link)}" target="_blank" class="${n ? "btn-secondary" : "btn-primary"}">${esc(l.text)}</a>`).join("\n");
+      return `<div class="book-entry" id="${b.page.fileSlug}"><img src="/images/${b.data.cover}" alt="${esc(t("cover", lang))}: ${esc(x.full)}"><div class="book-entry-text">` +
+        `<h2>${esc(x.full)}</h2>${x.original ? `<p class="book-original-title">${esc(x.original)}</p>` : ""}<p class="book-meta">${inline(x.meta)}</p>${x.body}` +
+        (x.quote ? `<blockquote class="book-quote">"${inline(x.quote)}"</blockquote>` : "") +
         (links ? `<div class="book-links">${links}</div>` : "") + `</div></div>`;
     }).join('\n<hr class="book-divider">\n') + (note ? `\n<hr class="book-divider">\n<p class="books-note">${inline(note)}</p>` : "") + `</div>`);
   });
@@ -353,7 +404,7 @@ export default function (eleventyConfig) {
     }
     const years = data.archive;
     const first = years[years.length - 1].year, last = years[0].year;
-    return block(`<details class="media-archive"><summary>Visa alla (${first}–${last})</summary>` + years.map((y) =>
+    return block(`<details class="media-archive"><summary>${esc(t("show_all", this.ctx.lang))} (${first}–${last})</summary>` + years.map((y) =>
       `<div class="archive-year"><h3>${y.year}</h3><ul>` + y.items.map((i) =>
         `<li><span class="media-type-small">${esc(i.type)}</span> ${esc(i.date)} – ${i.link ? `<a href="${esc(i.link)}" target="_blank">${inline(i.title)}</a>` : inline(i.title)}${i.note ? ` ${inline(i.note)}` : ""}</li>`
       ).join("\n") + `</ul></div>`

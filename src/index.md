@@ -1,4 +1,5 @@
 ---
+translation: home
 layout: home
 title: Johan Falk
 head_title: Johan Falk · Falk AI
