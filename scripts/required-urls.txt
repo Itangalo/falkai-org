@@ -64,6 +64,7 @@
 /p/2026-05-06/
 /p/etwinning-2026/
 /p/alta/
+/p/speltid/
 /p/bastad-f6/
 /p/bastad-forskola/
 /p/eslov/
