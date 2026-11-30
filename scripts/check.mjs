@@ -1,6 +1,8 @@
 // Checks the built site in _site/ before it is published:
 // 1. Every address in scripts/required-urls.txt still works (old links, QR codes, search results).
 // 2. Every internal link and image on every page points to something that exists.
+// 3. Pages that are translations of each other have the same anchors, so the language toggle can keep
+//    the reader's place. A page can list anchors it alone has in "anchors_only_here" in its frontmatter.
 // Paths are resolved the way GitHub Pages does it: /om → om.html or om/index.html.
 // Run: npm run check (after npm run build). Exits with an error if anything is missing.
 
@@ -40,6 +42,27 @@ for (const file of pages) {
     if (url.startsWith("https://falkai.org")) url = url.slice("https://falkai.org".length) || "/";
     const abs = url.startsWith("/") ? url : path.posix.normalize(base.replace(/\/\/$/, "/") + url);
     if (!exists(abs)) problems.push(`${file}: ${attr}="${raw}" points to nothing`);
+  }
+}
+
+// 3. Same anchors on both language versions of a page
+const fileFor = (url) => path.join(SITE, url, "index.html");
+const anchors = (html) => {
+  const body = html.split("</header>")[1]?.split('<footer class="site-footer"')[0] || "";
+  return new Set([...body.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+};
+const onlyHere = (html) => new Set((html.match(/<meta name="anchors-only-here" content="([^"]*)">/)?.[1] || "").split(" ").filter(Boolean));
+for (const file of pages) {
+  const html = fs.readFileSync(file, "utf8");
+  const own = html.match(/<html lang="([a-z]+)">/)?.[1];
+  for (const [, lang, href] of html.matchAll(/<link rel="alternate" hreflang="([a-z]+)" href="https:\/\/falkai\.org([^"]*)">/g)) {
+    if (lang === own) continue;
+    const partner = fileFor(href);
+    if (!fs.existsSync(partner)) continue;
+    const theirs = anchors(fs.readFileSync(partner, "utf8")), skip = onlyHere(html);
+    for (const id of anchors(html)) {
+      if (!theirs.has(id) && !skip.has(id)) problems.push(`${file}: anchor #${id} is missing on the ${lang} version (${href}). Use the same anchor name there, or list it in "anchors_only_here".`);
+    }
   }
 }
 

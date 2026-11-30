@@ -32,7 +32,7 @@ menu:
     - text: About
       link: /en/about/
     - text: Writing
-      link: /en/#writing
+      link: /en/#texter
     - text: Scenario Lab
       link: /en/#scenario-lab
     - text: Media
@@ -40,7 +40,7 @@ menu:
     - text: Books
       link: /en/books/
     - text: Contact
-      link: /en/#contact
+      link: /en/#kontakt
       button: true
 
 # Social links on the contact sections. "en: true" also shows the link on the English pages.

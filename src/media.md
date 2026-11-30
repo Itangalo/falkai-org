@@ -1,5 +1,7 @@
 ---
 translation: media
+# Anchors that exist only on this page, not on the English version (the testimonials are in Swedish).
+anchors_only_here: [omdomen]
 layout: hero
 title: Medieklipp och föreläsningar
 head_title: Medieklipp och föreläsningar · Johan Falk

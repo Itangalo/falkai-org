@@ -20,13 +20,15 @@ Eleventy 3 ships an I18nPlugin. It assumes every language has its own prefix (`/
 6. The menu per language in `site.yaml` (`menu: { sv: [...], en: [...] }`), and beside it a language toggle (SV | EN) with the current language filled. The toggle sits outside the menu list, so it stays visible on mobile next to the menu button instead of being hidden in the fold-out menu. It links to `other` when there is one, and to the other language's home page when there is not.
 7. Interface words per language in `src/_data/strings.yaml`, used with a `t` filter in templates (`{{ "contact" | t(lang) }}`) and a `t()` helper in components. The build stops if a key exists in one language but not the other.
 8. Components choose language from the page (`this.ctx.lang`), so the same `{% books %}` or `{% contact_details %}` works on both sides without an extra argument.
-9. Data that exists in both languages stays one item with fields for the second language, not two files. On falkai.org a book has an `english:` block (`title`, `meta`, `text`) and each link can have `en:` with its English text. An item without the second-language fields is left out on that side, which makes "not translated yet" visible and safe.
+9. Anchors are language-neutral: a section has the same anchor name in every language, the main language's by default (`/#kontakt` and `/en/#kontakt`). Anchor names identify sections, like the `translation` key identifies pages; they are not text for readers. Because the names match, the language toggle can keep the reader's place with no mapping: a few lines in `nav.js` find the section on screen when the toggle is clicked and add its anchor to the link. `npm run check` stops if a page has an anchor that its partner lacks. A page can list anchors that only it has in `anchors_only_here` (falkai.org's Swedish media page has the testimonials, which are not translated).
+10. Data that exists in both languages stays one item with fields for the second language, not two files. On falkai.org a book has an `english:` block (`title`, `meta`, `text`) and each link can have `en:` with its English text. An item without the second-language fields is left out on that side, which makes "not translated yet" visible and safe.
 
 ## Rules for editing
 
 - When a page with a translation changes, update the other version in the same change, or say that it has fallen behind.
 - Not every page needs a second-language version. Translate the pages people from outside the main language actually look for (home, about, books, media, contact on falkai.org) and leave audience-specific pages in the main language.
 - Machine-made first translations are marked as unreviewed in a comment at the top of the page until a person has read them.
+- Give a new section or heading anchor the same name on both language versions. Never translate an anchor name, and never rename one that is already in use – links point to it.
 - Never write interface text directly in a template or component. If a new component needs words, add them to `strings.yaml` in every language.
 
 ## Reusing it on another site
@@ -37,7 +39,8 @@ Copy, in this order:
 2. `strings.yaml`, with that site's interface words.
 3. The menu split in `site.yaml`, `nav.njk` with the switcher, and the `hreflang` lines and `<html lang>` in `base.njk`.
 4. A folder for the second language with its folder data file.
-5. Go through every component and template for hard-coded words and dates, and move them to `strings.yaml`.
+5. The keep-your-place part of `nav.js` and the anchor check in `scripts/check.mjs`.
+6. Go through every component and template for hard-coded words and dates, and move them to `strings.yaml`.
 
 Then translate page by page, giving each pair a `translation` key.
 

@@ -11,7 +11,7 @@ hero:
   notice: "Currently: From October 2026 to May 2027 I am a fellow at [AI Safety Connect](https://www.aisafetyconnect.org/), through Talos Network. Alongside the fellowship I take on a few assignments."
   buttons:
     - text: Get in touch
-      link: "#contact"
+      link: "#kontakt"
     - text: More about me →
       link: /en/about/
   image: johan-falk-talos.jpg
@@ -21,7 +21,7 @@ hero:
 
 <!-- (ECHO 2026-11-29) First translation of the Swedish home page (src/index.md), not yet reviewed by Johan. -->
 
-{% section "services", "writing" %}
+{% section "services", "texter" %}
 
 ## What I write
 
@@ -64,7 +64,7 @@ The strongest example so far is Europe 2032, where you as a reader steer EU AI p
 
 {% endsection %}
 
-{% section "services", "journalists" %}
+{% section "services", "journalister" %}
 
 ## For journalists
 
@@ -72,7 +72,7 @@ I'm happy to do interviews, comments and background conversations on AI developm
 
 {% buttons "secondary" %}
 
-- [Short bio and press photos →](/en/about/#bio)
+- [Short bio and press photos →](/en/about/#presentationstext)
 - [Previous media appearances →](/en/media/)
 
 {% endbuttons %}
@@ -98,7 +98,7 @@ I'm happy to do interviews, comments and background conversations on AI developm
 
 {% endsection %}
 
-{% section "books", "books" %}
+{% section "books" %}
 
 ## Books
 
@@ -116,7 +116,7 @@ I have written eight books on AI – for children, teachers, decision-makers and
 
 {% endsection %}
 
-{% section "contact", "contact" %}
+{% section "contact" %}
 
 {% column %}
 

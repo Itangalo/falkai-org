@@ -48,6 +48,7 @@ Svenska ligger i roten och engelska under `/en/`. Hela metoden, och hur den kan 
 - Två sidor som är samma sida på två språk har samma `translation` i frontmatter, t.ex. `translation: about` i både `om.md` och `en/about.md`. Språkväxlaren i menyn går då direkt mellan dem, och sökmotorerna får `hreflang`. Utan partner går växlaren till andra språkets startsida. Bygget stoppar om en nyckel saknar partner eller används två gånger på samma språk.
 - Ändras en sida som har en översättning ska den andra uppdateras i samma ändring, eller så säger du till Johan att den halkat efter.
 - Menyn per språk står i `site.yaml`, de små orden i komponenter och mallar i `strings.yaml`. Skriv aldrig gränssnittstext direkt i en mall eller komponent.
+- Ankare har samma namn på båda språken, det svenska (`/#kontakt` och `/en/#kontakt`). Översätt aldrig ett ankarnamn. Då kan språkväxlaren behålla läsarens plats på sidan, och `npm run check` stoppar om ett ankare saknas på den andra versionen. Ankare som bara ska finnas på ena sidan listas i `anchors_only_here` i dess frontmatter.
 - Data som finns på båda språken är ett objekt med engelska fält (böckernas `english`, länkarnas `en`), inte två filer.
 
 ## Vanliga uppgifter

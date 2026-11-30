@@ -9,6 +9,7 @@
   {% if noindex %}<meta name="robots" content="noindex, follow">{% else %}<link rel="canonical" href="{{ site.url }}{{ page.url }}">{% endif %}
   {% if other %}<link rel="alternate" hreflang="{{ lang }}" href="{{ site.url }}{{ page.url }}">
   <link rel="alternate" hreflang="{{ other.data.lang }}" href="{{ site.url }}{{ other.url }}">{% endif %}
+  {% if anchors_only_here %}<meta name="anchors-only-here" content="{{ anchors_only_here | join(' ') }}">{% endif %}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">

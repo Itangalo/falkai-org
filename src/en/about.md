@@ -50,7 +50,7 @@ Alongside AI Safety Connect I take on a few assignments through my company Falk 
 
 I am not affiliated with any AI company and have no commercial agenda. My income comes from a fellowship and from assignments through my own company, which gives me the freedom to say what I actually think.
 
-## Short bio (for conference programs and similar) {:#bio}
+## Short bio (for conference programs and similar) {:#presentationstext}
 
 {% copy_text %}
 
