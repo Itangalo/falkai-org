@@ -28,5 +28,24 @@
       });
     });
   }
+  // The language toggle keeps your place: anchors have the same name in both languages, so the section
+  // you are looking at is added to the link to the other version of the page.
+  function keepPlace(link) {
+    // The section that starts above the line under the menu. At the bottom of the page, where the last
+    // sections can't scroll up that far, the line is the bottom of the window instead.
+    var header = document.querySelector('.site-header');
+    var atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+    var line = atBottom ? window.innerHeight - 80 : (header ? header.offsetHeight : 0) + 10, id = '';
+    document.querySelectorAll('[id]').forEach(function (el) {
+      if (el.closest('.site-header, .site-footer')) return;
+      if (el.getBoundingClientRect().top <= line) id = el.id;
+    });
+    link.href = link.href.split('#')[0] + (id ? '#' + id : '');
+  }
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest && e.target.closest('.lang-toggle a[data-paired]');
+    if (link) keepPlace(link);
+  });
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
