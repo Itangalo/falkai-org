@@ -79,6 +79,10 @@ featured:
 archive:
   - year: 2026
     items:
+      - type: Radio
+        date: December 2026
+        title: 'P4 Väst: Om AI för julbestyr'
+        link: https://www.sverigesradio.se/play/avsnitt/2900096#3903
       - type: Panelsamtal
         date: November 2026
         title: 'IVA:s lärardag: Samtal om AI och skola'
