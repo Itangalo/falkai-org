@@ -30,6 +30,7 @@
 /lanktips/
 /lyssna/
 /glosor/
+/siesta/
 /falks-tankar-om-ai/
 /varfor-ar-ai-viktigt/
 /vad-ar-ai-forordningen/
