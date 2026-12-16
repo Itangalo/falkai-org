@@ -1,5 +1,5 @@
 // Cachar sidan så att Siesta fungerar offline. Höj CACHE vid större ändringar.
-const CACHE = 'siesta-v1';
+const CACHE = 'siesta-v2';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
