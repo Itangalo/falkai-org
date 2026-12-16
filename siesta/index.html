@@ -495,6 +495,11 @@ function columnYs(an, n, stepN, stepR, expStep) {
   return ys;
 }
 
+// Finns det något mål för sekvensen som är mer än att flytta en hel kolumn till en tom?
+function hasUsefulMove(st, from, run) {
+  return legalDestinations(st, from, run).some((to) => !(st.columns[to].length === 0 && run === st.columns[from].length));
+}
+
 /* ---------- DOM ---------- */
 function buildDom() {
   for (let c = 0; c < 7; c++) {
@@ -583,6 +588,8 @@ function render(opts) {
     const isExp = expanded === c;
     const ys = columnYs(an, col.length, stepN, stepR, isExp ? expStep : null);
     const run = topRun(col);
+    // Skugga kort som inte kan flyttas någonstans (utöver att flytta en hel kolumn till en tom).
+    const stuck = (i) => !finished && !hasUsefulMove(st, c, col.length - i);
     let visLast = col.length - 1;
     while (visLast > 0 && an.doneRest[visLast]) visLast--;
     col.forEach((id, i) => {
@@ -598,7 +605,7 @@ function render(opts) {
       el.classList.toggle('done', an.doneHead[i]);
       el.classList.toggle('cont', an.cont[i] && i !== col.length - 1 && !isExp && !an.doneHead[i]);
       el.classList.toggle('last', i === col.length - 1 && !an.doneHead[i]);
-      el.classList.toggle('dim', i < col.length - run);
+      el.classList.toggle('dim', i < col.length - run || stuck(i));
       el.classList.toggle('sel', !!sel && sel.col === c && i >= sel.idx && !an.doneRest[i]);
       el.classList.toggle('dest', dests.includes(c) && i === visLast);
     });
