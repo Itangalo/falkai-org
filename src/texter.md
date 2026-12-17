@@ -37,6 +37,8 @@ Debattartiklar om AI och skola finns bland [medieklippen](/media/).
 
 {% publications %}
 
+<!-- (ECHO 2026-12-17) Rapporten tillagd. -->
+- [Att styra i ovisshet](https://www.mpeu.se/s/Att-styra-i-ovisshet-6.pdf) – AI och politikens vägval för Sverige och EU: globala risker, samhällseffekter och konkreta förslag på nationell nivå och EU-nivå. Skriven på uppdrag av Miljöpartiets delegation i Europaparlamentet (Greens/EFA). PDF, 44 sidor · december 2026
 - [Europe 2032](https://scenariolab.org/europe-2032/) – Ett interaktivt scenario där du styr EU:s AI-politik 2027–2032 utan att veta vilken utvecklingsbana AI följer. Byggt på flera hundra simuleringar i Scenario Lab. På engelska.
 - [Varför är AI viktigt?](/varfor-ar-ai-viktigt/) – Hur snabbt AI-förmågorna har vuxit, och varför det spelar roll.
 - [Vad är EU:s AI-förordning?](/vad-ar-ai-forordningen/) – Vad förordningen reglerar och när de olika delarna börjar gälla.

@@ -25,12 +25,13 @@ hero:
 
 ## Det jag skriver
 
-{% sub "Två nyhetsbrev som jag håller igång, och debattartiklar om AI-politik." %}
+{% sub "Två nyhetsbrev som jag håller igång, en rapport om AI-politik och debattartiklar." %}
 
 {% publications %}
 
 - [AI-bevakning](https://aibevakning.substack.com/) – De viktigaste AI-nyheterna på svenska, utvalda för att vara relevanta även om några månader. För journalister, beslutsfattare och andra som vill följa utvecklingen.
 - [AI Podcast Picks](https://aipodcastpicks.substack.com/) – Mina val bland de mest givande poddavsnitten om AI, med kommentarer. På engelska.
+- [Att styra i ovisshet](https://www.mpeu.se/s/Att-styra-i-ovisshet-6.pdf) – Min rapport om AI och politikens vägval för Sverige och EU, skriven på uppdrag av Miljöpartiets delegation i Europaparlamentet. <!-- (ECHO 2026-12-17) -->
 - [Debattartiklar och analyser](/texter/) – Om AI-politik i Sverige och EU, AI-förordningen och varför AI-frågan behöver tas på allvar.
 
 {% endpublications %}

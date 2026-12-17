@@ -36,6 +36,9 @@ Fellowship i europeisk AI-styrning (augusti–oktober 2026). Skapade det interak
 
 Strategisk analys av hur AI påverkar samhället. Workshops, föreläsningar, utbildningar och böcker.
 
+<!-- (ECHO 2026-12-17) -->
+Rapporten [Att styra i ovisshet](https://www.mpeu.se/s/Att-styra-i-ovisshet-6.pdf) om AI och politikens vägval för Sverige och EU, på uppdrag av Miljöpartiets delegation i Europaparlamentet (2026).
+
 #### 2015–2024
 
 **Utbildningsråd, Skolverket**
@@ -123,6 +126,9 @@ Fellowship in European AI governance (August–October 2026). Created the intera
 **Founder, Falk AI**
 
 Strategic analysis of how AI affects society. Keynotes, workshops, education and books on AI.
+
+<!-- (ECHO 2026-12-17) -->
+The report [Att styra i ovisshet](https://www.mpeu.se/s/Att-styra-i-ovisshet-6.pdf) ("Governing Under Uncertainty", in Swedish) on AI policy choices for Sweden and the EU, commissioned by the Swedish Green delegation in the European Parliament (2026).
 
 #### 2015–2024
 
