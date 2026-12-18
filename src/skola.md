@@ -60,6 +60,7 @@ intro: |
 - [Pedagog Jönköpings utbildningsmaterial](https://pedagog.jonkoping.se/AI) – Jönköpings kommuns samlade AI-material för förskola, grundskola och gymnasium – kom-igång-guider, pedagogiska tips och fortbildning
 - [Internetstiftelsens lektionspaket](https://digitalalektioner.se/) – Gratis lektionsmaterial om digitalt liv och AI
 - [Internetstiftelsen: Skola överallt – lektionspaket om AI, åk 7–9](https://digitalalektioner.se/lektionspaket/skola-overallt/) – Färdigt lektionspaket riktat till högstadiet
+- [Syntes AI-ordlista](https://syntes.news/sv/ordlista) – Ett 40-tal AI-begrepp, från token och hallucination till AI-agent och prompt-injektion, förklarade kort och på enkel svenska <!-- (ECHO 2026-12-18) -->
 - [AI Swedens utbildningsresurser](https://my.ai.se/learnings/169) – Kurser och material för skolan
 - [AI Swedens resurssamling för AI inom utbildning](https://my.ai.se/learnings/209) – Löpande uppdaterad samling av resurser om AI i utbildning
 - [Skolverkets kalender för webbinarier och konferenser](https://www.skolverket.se/kompetensutveckling/kalender-for-webbinarier-och-konferenser) – Sök på "AI" för att hitta kommande öppna webbinarier
