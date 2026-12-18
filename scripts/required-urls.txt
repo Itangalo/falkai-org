@@ -93,3 +93,4 @@
 /nav.js
 /footer.js
 /404.html
+/p/huset/
