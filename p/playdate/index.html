@@ -18,10 +18,12 @@
   header h1 { font-size: 18px; margin: 0 12px 0 0; letter-spacing: .5px; }
   header h1 span { color: var(--yellow); }
   header .spacer { flex: 1; }
-  button, select, .btn { font: inherit; border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer; background: #4A4840; color: #fff; }
+  button, select { font: inherit; border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer; background: #4A4840; color: #fff; }
   button:hover, select:hover { background: #5C5A50; }
   button.go { background: #2E9B4F; font-weight: 600; }
   button.go:hover { background: #36B25C; }
+  button.paint { background: #B5469F; }
+  button.paint:hover { background: #C95AB3; }
   label.auto { font-size: 13px; color: #ddd; display: flex; align-items: center; gap: 4px; }
   main { flex: 1; display: flex; min-height: 0; }
   #blocks { flex: 1; min-width: 0; position: relative; }
@@ -54,9 +56,31 @@
   details summary { cursor: pointer; font-weight: 600; }
   details p { font-size: 13px; color: var(--muted); }
   pre#lua { background: #1E1E1E; color: #D4D4D4; padding: 10px; border-radius: 8px; overflow: auto; max-height: 420px; font-size: 12px; line-height: 1.35; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .row button { background: var(--accent); }
   .help li { margin-bottom: 4px; font-size: 14px; }
+
+  /* Bildritaren */
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+  .modal[hidden] { display: none; }
+  .modal-box { background: var(--panel); border-radius: 16px; padding: 18px 20px; max-width: 760px; width: calc(100% - 24px); max-height: calc(100% - 24px); overflow: auto; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+  .modal-box h2 { margin: 0 0 4px; font-size: 20px; }
+  .modal-box .sub { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+  .paint-layout { display: flex; gap: 18px; flex-wrap: wrap; }
+  .img-list { display: flex; flex-direction: column; gap: 6px; width: 150px; }
+  .img-list button { text-align: left; background: #ECE7DA; color: var(--text); }
+  .img-list button.sel { background: #B5469F; color: #fff; }
+  .img-list button.add { background: var(--accent); color: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(16, 20px); grid-template-rows: repeat(16, 20px); gap: 1px; background: #CFC9BA; border: 1px solid #CFC9BA; width: max-content; touch-action: none; user-select: none; cursor: crosshair; }
+  .grid div { background: var(--off); }
+  .grid div.on { background: var(--on); }
+  .paint-tools { margin-top: 10px; }
+  .paint-tools select { background: #ECE7DA; color: var(--text); }
+  .preview { display: flex; flex-direction: column; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+  .preview canvas { image-rendering: pixelated; background: var(--off); border: 6px solid #222; border-radius: 6px; }
+  .empty { color: var(--muted); font-size: 15px; padding: 30px 10px; }
+  .modal-foot { display: flex; justify-content: flex-end; margin-top: 16px; }
+  .modal-foot button { background: #2E9B4F; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -65,11 +89,13 @@
   <button class="go" id="run" title="Starta om spelet">▶ Starta om</button>
   <label class="auto"><input type="checkbox" id="autorun" checked> starta om när blocken ändras</label>
   <span class="spacer"></span>
+  <button class="paint" id="openPaint">🎨 Mina bilder</button>
   <select id="examples" title="Exempel">
     <option value="">Exempel …</option>
     <option value="raknare">Räknare (A-knappen)</option>
     <option value="vev">Vevbollen</option>
     <option value="kaka">Kakklickare – början</option>
+    <option value="samla">Samla stjärnor</option>
   </select>
   <button id="new">Nytt</button>
   <button id="save">Spara fil</button>
@@ -108,7 +134,10 @@
         <li>Allt börjar med ett gult <b>när …</b>-block. Block som inte sitter fast i ett sådant blir gråa och gör ingenting.</li>
         <li><b>när spelet startar</b> körs en gång. Där sätter man startvärden, till exempel <i>kakor = 0</i>.</li>
         <li><b>varje bildruta</b> körs 30 gånger i sekunden. Där brukar man rensa skärmen och rita om allt.</li>
+        <li><b>medan … hålls nere</b> körs varje bildruta så länge knappen är nere. Bra för att gå. Ännu enklare: ändra x med <i>styrkors i sidled</i> gånger 3.</li>
         <li>Skärmen är 400 punkter bred och 240 hög. x = 0 är vänsterkanten, y = 0 är överkanten.</li>
+        <li>I <b>🎨 Mina bilder</b> ritar du egna bilder. De dyker upp i rita-bild-blocken.</li>
+        <li><b>spara värde</b> (under Spel) kommer ihåg ett tal till nästa gång spelet startar, till exempel rekord eller antal kakor.</li>
         <li>Arbetet sparas automatiskt i webbläsaren. Med <b>Spara fil</b> får du en fil du kan öppna igen senare, eller på en annan dator.</li>
       </ul>
     </details>
@@ -122,6 +151,28 @@
   </aside>
 </main>
 
+<div class="modal" id="paint" hidden>
+  <div class="modal-box">
+    <h2>🎨 Mina bilder</h2>
+    <p class="sub">Klicka eller dra för att rita. Bilderna är 16 × 16 punkter och finns sedan i alla rita-bild-block.</p>
+    <div class="paint-layout">
+      <div class="img-list" id="imgList"></div>
+      <div id="editor">
+        <div class="grid" id="grid"></div>
+        <div class="row paint-tools">
+          <select id="baseImg" title="Kopiera en färdig bild"></select>
+          <button id="clearImg">Töm</button>
+          <button id="invImg">Vänd färger</button>
+          <button id="flipImg">Spegla</button>
+          <button id="delImg">Ta bort bilden</button>
+        </div>
+      </div>
+      <div class="preview" id="previewBox"><canvas id="prev" width="64" height="64"></canvas>så här stor blir den med "gånger 4"</div>
+    </div>
+    <div class="modal-foot"><button id="closePaint">Klar</button></div>
+  </div>
+</div>
+
 <script src="vendor/blockly_compressed.js"></script>
 <script src="vendor/blocks_compressed.js"></script>
 <script src="vendor/javascript_compressed.js"></script>
@@ -131,130 +182,199 @@
 'use strict';
 const JS = javascript.javascriptGenerator, JSO = javascript.Order;
 const LUA = lua.luaGenerator, LO = lua.Order;
+JS.addReservedWords('pd');
+LUA.addReservedWords('pd,gfx,playdate,kTextAlignment');
 
-/* ---------- Bilder (16×16, # = svart) ---------- */
+/* ---------- Färdiga bilder (16×16, # = svart) ---------- */
 const IMAGES = {
-  kaka: [
-    '.....######.....', '...##......##...', '..#..........#..', '.#..##........#.',
-    '.#..##....##..#.', '#.........##...#', '#..............#', '#.....##.......#',
-    '#.....##....##.#', '#...........##.#', '#..##..........#', '.#.##.....##..#.',
-    '.#........##..#.', '..#..........#..', '...##......##...', '.....######.....'],
-  stjarna: [
-    '.......##.......', '.......##.......', '......####......', '......####......',
-    '.....######.....', '################', '.##############.', '..############..',
-    '...##########...', '....########....', '....########....', '...####..####...',
-    '...###....###...', '..###......###..', '..##........##..', '.#............#.'],
-  hjarta: [
-    '................', '..####....####..', '.######..######.', '################',
-    '################', '################', '################', '.##############.',
-    '..############..', '...##########...', '....########....', '.....######.....',
-    '......####......', '.......##.......', '................', '................'],
-  gubbe: [
-    '......####......', '.....######.....', '.....######.....', '.....######.....',
-    '......####......', '.......##.......', '...##########...', '..#....##....#..',
-    '..#....##....#..', '.......##.......', '.......##.......', '......#..#......',
-    '.....#....#.....', '....#......#....', '...#........#...', '................'],
-  spoke: [
-    '.....######.....', '...##########...', '..############..', '.####..####..##.',
-    '.###....##....#.', '.###..#.##..#.#.', '.####..####..##.', '.##############.',
-    '.##############.', '.###.######.###.', '.####......####.', '.##############.',
-    '.##############.', '.##############.', '.###.###.###.##.', '.#....#...#...#.'],
+  kaka: ['.....######.....','...##......##...','..#..........#..','.#..##........#.','.#..##....##..#.','#.........##...#','#..............#','#.....##.......#','#.....##....##.#','#...........##.#','#..##..........#','.#.##.....##..#.','.#........##..#.','..#..........#..','...##......##...','.....######.....'],
+  mormor: ['......####......','.....######.....','....##....##....','...#........#...','...#.##..##.#...','...##..##..##...','...#.##..##.#...','...#........#...','....#..##..#....','.....#....#.....','...##########...','..#..........#..','..#.#......#.#..','..#.#......#.#..','..############..','...##......##...'],
+  mynt: ['.....######.....','...##......##...','..#....##....#..','.#...######...#.','.#..##.##.....#.','#...##.##......#','#....#####.....#','#......#####...#','#......##.##...#','#......##.##...#','.#..#######...#.','.#....###.....#.','..#....##....#..','...##......##...','.....######.....','................'],
+  fabrik: ['................','.##.........##..','.##.........##..','.##.........##..','.##....#....##..','.##...##...###..','.##..###..####..','.##.####.#####..','.##############.','.#............#.','.#.##..##..##.#.','.#.##..##..##.#.','.#............#.','.#.##..#####..#.','.#.##..#...#..#.','.##############.'],
+  stjarna: ['.......##.......','.......##.......','......####......','......####......','.....######.....','################','.##############.','..############..','...##########...','....########....','....########....','...####..####...','...###....###...','..###......###..','..##........##..','.#............#.'],
+  hjarta: ['................','..####....####..','.######..######.','################','################','################','################','.##############.','..############..','...##########...','....########....','.....######.....','......####......','.......##.......','................','................'],
+  gubbe: ['......####......','.....######.....','.....######.....','.....######.....','......####......','.......##.......','...##########...','..#....##....#..','..#....##....#..','.......##.......','.......##.......','......#..#......','.....#....#.....','....#......#....','...#........#...','................'],
+  spoke: ['.....######.....','...##########...','..############..','.####..####..##.','.###....##....#.','.###..#.##..#.#.','.####..####..##.','.##############.','.##############.','.###.######.###.','.####......####.','.##############.','.##############.','.##############.','.###.###.###.##.','.#....#...#...#.'],
+  monster: ['..#..........#..','...#........#...','...##########...','..############..','.###..####..###.','.##....##....##.','.##..#.##.#..##.','.###..####..###.','.##############.','.##.#.#..#.#.##.','.###.#.##.#.###.','.##############.','..############..','..##..####..##..','..##........##..','.###........###.'],
+  katt: ['................','..#.........#...','..##.......##...','..#.#######.#...','..#.........#...','..#..#...#..#...','..#.........#...','..#....#....#...','..#..#.#.#..#...','...#..#.#..#....','....#######.....','...#.......#....','...#.......#.##.','...#.......#..#.','...#.#...#.#.#..','...###...###....'],
+  fisk: ['................','................','.....#####......','...##.....##..#.','..#.........#.##','.#..##.......###','.#..##........##','.#............##','.#.......#...###','..#..#####..#.##','...##.....##..#.','.....#####......','................','................','................','................'],
+  raket: ['.......##.......','......####......','......#..#......','.....##..##.....','.....#....#.....','.....#.##.#.....','.....#.##.#.....','.....#....#.....','.....#....#.....','....##....##....','...#.#....#.#...','..#..#....#..#..','..#..######..#..','..###..##..###..','......####......','.......##.......'],
+  trad: ['......####......','....########....','...##########...','..############..','..############..','.##############.','.##############.','..############..','...##########...','.....######.....','.......##.......','.......##.......','.......##.......','.......##.......','.....######.....','................'],
+  hus: ['.......##.......','......####......','.....##..##.....','....##....##....','...##......##...','..##........##..','.##..........##.','################','.#............#.','.#.###....###.#.','.#.#.#....#.#.#.','.#.###.##.###.#.','.#.....##.....#.','.#.....##.....#.','.#.....##.....#.','################'],
+  blomma: ['......####......','.....#....#.....','..###......###..','.#...#....#...#.','.#....####....#.','.#...#.##.#...#.','..###.####.###..','.....#.##.#.....','......####......','.......##.......','...##..##.......','..#..#.##..##...','...##..##.#..#..','.......##..##...','.......##.......','.....######.....'],
+  sol: ['.......#........','.#.....#.....#..','..#....#....#...','...#.......#....','.....#####......','....#######.....','....#######.....','###.#######.###.','....#######.....','....#######.....','.....#####......','...#.......#....','..#....#....#...','.#.....#.....#..','.......#........','................'],
+  svard: ['..............##','.............###','............###.','...........###..','..........###...','.........###....','........###.....','...#...###......','....#.###.......','.....###........','.....##.........','....#..#........','...#....#.......','.##.............','.##.............','................'],
+  nyckel: ['................','................','................','..####..........','.#....#.........','#..##..########.','#.#..#.########.','#..##..#..#.#...','.#....#...#.#...','..####..........','................','................','................','................','................','................'],
+  krona: ['................','................','................','#......##......#','##....####....##','#.#..#....#..#.#','#..##......##..#','#..............#','#..##..##..##..#','#..##..##..##..#','#..............#','################','################','................','................','................'],
+  bomb: ['...........#....','..........#.#...','.........#......','........#.......','......####......','....########....','...##########...','..####.#######..','..###.########..','..###.########..','..############..','..############..','...##########...','....########....','......####......','................'],
 };
-const IMAGE_NAMES = [['kaka','kaka'],['stjärna','stjarna'],['hjärta','hjarta'],['gubbe','gubbe'],['spöke','spoke']];
+const IMAGE_NAMES = [['kaka','kaka'],['mormor','mormor'],['mynt','mynt'],['fabrik','fabrik'],['stjärna','stjarna'],['hjärta','hjarta'],['gubbe','gubbe'],['spöke','spoke'],['monster','monster'],['katt','katt'],['fisk','fisk'],['raket','raket'],['träd','trad'],['hus','hus'],['blomma','blomma'],['sol','sol'],['svärd','svard'],['nyckel','nyckel'],['krona','krona'],['bomb','bomb']];
+
+let customImages = {};   // namn -> 16 rader, Arvids egna bilder
+const imageOptions = () => [...IMAGE_NAMES, ...Object.keys(customImages).map(n => ['🎨 ' + n, 'u:' + n])];
+const getImage = name => (name && name.startsWith('u:')) ? customImages[name.slice(2)] : IMAGES[name];
 
 const BUTTONS = [['A','a'],['B','b'],['upp','up'],['ner','down'],['vänster','left'],['höger','right']];
 const LUA_BTN = {a:'pd.kButtonA', b:'pd.kButtonB', up:'pd.kButtonUp', down:'pd.kButtonDown', left:'pd.kButtonLeft', right:'pd.kButtonRight'};
-const SOUNDS = [['pip','pip'],['klick','klick'],['pling','pling'],['bom','bom']];
-const SOUND_DEF = { pip:[880,0.08], klick:[1600,0.03], pling:[1320,0.25], bom:[110,0.25] };
+const SOUND_DEF = { pip:['square',880,0.08], klick:['square',1600,0.03], pling:['sine',1320,0.3], mynt:['square',1760,0.12], hopp:['triangle',520,0.15], bom:['triangle',110,0.25], explosion:['noise',200,0.4], fel:['square',150,0.3] };
+const SOUNDS = [['pip','pip'],['klick','klick'],['pling','pling'],['mynt','mynt'],['hopp','hopp'],['bom','bom'],['explosion','explosion'],['fel','fel']];
+const NOTES = [['C','262'],['D','294'],['E','330'],['F','349'],['G','392'],['A','440'],['H','494'],['höga C','523'],['höga D','587'],['höga E','659']];
 const SIZES = [['normal','normal'],['liten','small'],['stor','large']];
 const FILL = [['fylld','fill'],['kontur','line']];
+const COLORS = [['svart','black'],['vitt','white'],['grått','gray'],['ljusgrått','light'],['mörkgrått','dark']];
 
 /* ---------- Block ---------- */
-const C_EVENT = '#D9A400', C_DRAW = '#5B67C9', C_INPUT = '#2E9BB3', C_SOUND = '#B5469F';
+const C_EVENT = '#D9A400', C_DRAW = '#5B67C9', C_IMG = '#7A55C2', C_INPUT = '#2E9BB3', C_SOUND = '#B5469F', C_GAME = '#E0702B';
+const stmt = o => ({ previousStatement: null, nextStatement: null, inputsInline: true, ...o });
+const hatDef = (type, msg, args, tooltip) => ({ type, message0: msg + ' %' + (args.length + 1) + ' %' + (args.length + 2), args0: [...args, { type:'input_dummy' }, { type:'input_statement', name:'DO' }], colour: C_EVENT, tooltip });
+const btnField = { type:'field_dropdown', name:'BTN', options:BUTTONS };
 Blockly.common.defineBlocksWithJsonArray([
-  { type:'pd_on_start', message0:'när spelet startar %1 %2', args0:[{type:'input_dummy'},{type:'input_statement',name:'DO'}], colour:C_EVENT, tooltip:'Körs en gång när spelet startar.' },
-  { type:'pd_on_frame', message0:'varje bildruta %1 %2', args0:[{type:'input_dummy'},{type:'input_statement',name:'DO'}], colour:C_EVENT, tooltip:'Körs 30 gånger i sekunden.' },
-  { type:'pd_on_button', message0:'när %1 trycks %2 %3', args0:[{type:'field_dropdown',name:'BTN',options:BUTTONS},{type:'input_dummy'},{type:'input_statement',name:'DO'}], colour:C_EVENT, tooltip:'Körs när knappen trycks ner.' },
-  { type:'pd_on_crank', message0:'när veven vrids %1 %2', args0:[{type:'input_dummy'},{type:'input_statement',name:'DO'}], colour:C_EVENT, tooltip:'Körs varje bildruta som veven har vridits. Använd "vevens ändring" för att se hur mycket.' },
-  { type:'pd_on_timer', message0:'var %1 sekund %2 %3', args0:[{type:'field_number',name:'SEC',value:1,min:0.1,precision:0.1},{type:'input_dummy'},{type:'input_statement',name:'DO'}], colour:C_EVENT, tooltip:'Körs om och om igen med jämna mellanrum.' },
+  hatDef('pd_on_start', 'när spelet startar', [], 'Körs en gång när spelet startar.'),
+  hatDef('pd_on_frame', 'varje bildruta', [], 'Körs 30 gånger i sekunden.'),
+  hatDef('pd_on_button', 'när %1 trycks', [btnField], 'Körs en gång när knappen trycks ner.'),
+  hatDef('pd_on_release', 'när %1 släpps', [btnField], 'Körs en gång när knappen släpps.'),
+  hatDef('pd_on_hold', 'medan %1 hålls nere', [btnField], 'Körs varje bildruta så länge knappen hålls nere. Bra för att gå och springa.'),
+  hatDef('pd_on_crank', 'när veven vrids', [], 'Körs varje bildruta som veven har vridits. Använd "vevens ändring" för att se hur mycket.'),
+  hatDef('pd_on_timer', 'var %1 sekund', [{ type:'field_number', name:'SEC', value:1, min:0.1, precision:0.1 }], 'Körs om och om igen med jämna mellanrum.'),
 
-  { type:'pd_clear', message0:'rensa skärmen', previousStatement:null, nextStatement:null, colour:C_DRAW, tooltip:'Gör hela skärmen vit.' },
-  { type:'pd_color', message0:'rita med %1', args0:[{type:'field_dropdown',name:'C',options:[['svart','black'],['vitt','white']]}], previousStatement:null, nextStatement:null, colour:C_DRAW, tooltip:'Väljer färg för det som ritas efter det här blocket.' },
-  { type:'pd_text', message0:'skriv %1 vid x %2 y %3 storlek %4', args0:[{type:'input_value',name:'TEXT'},{type:'input_value',name:'X',check:'Number'},{type:'input_value',name:'Y',check:'Number'},{type:'field_dropdown',name:'SIZE',options:SIZES}], inputsInline:true, previousStatement:null, nextStatement:null, colour:C_DRAW, tooltip:'Skriver text eller ett tal. x och y är textens övre vänstra hörn.' },
-  { type:'pd_text_center', message0:'skriv %1 i mitten, y %2 storlek %3', args0:[{type:'input_value',name:'TEXT'},{type:'input_value',name:'Y',check:'Number'},{type:'field_dropdown',name:'SIZE',options:SIZES}], inputsInline:true, previousStatement:null, nextStatement:null, colour:C_DRAW, tooltip:'Skriver text mitt på skärmen i sidled.' },
-  { type:'pd_image', message0:'rita %1 med mitten vid x %2 y %3 gånger %4', args0:[{type:'field_dropdown',name:'IMG',options:IMAGE_NAMES},{type:'input_value',name:'X',check:'Number'},{type:'input_value',name:'Y',check:'Number'},{type:'input_value',name:'S',check:'Number'}], inputsInline:true, previousStatement:null, nextStatement:null, colour:C_DRAW, tooltip:'Ritar en bild. "gånger" gör bilden större: 1 = 16 punkter, 4 = 64 punkter.' },
-  { type:'pd_rect', message0:'rita rektangel %1 x %2 y %3 bredd %4 höjd %5', args0:[{type:'field_dropdown',name:'FILL',options:FILL},{type:'input_value',name:'X',check:'Number'},{type:'input_value',name:'Y',check:'Number'},{type:'input_value',name:'W',check:'Number'},{type:'input_value',name:'H',check:'Number'}], inputsInline:true, previousStatement:null, nextStatement:null, colour:C_DRAW, tooltip:'x och y är övre vänstra hörnet.' },
-  { type:'pd_circle', message0:'rita cirkel %1 mitt x %2 y %3 radie %4', args0:[{type:'field_dropdown',name:'FILL',options:FILL},{type:'input_value',name:'X',check:'Number'},{type:'input_value',name:'Y',check:'Number'},{type:'input_value',name:'R',check:'Number'}], inputsInline:true, previousStatement:null, nextStatement:null, colour:C_DRAW },
-  { type:'pd_line', message0:'rita linje från x %1 y %2 till x %3 y %4', args0:[{type:'input_value',name:'X1',check:'Number'},{type:'input_value',name:'Y1',check:'Number'},{type:'input_value',name:'X2',check:'Number'},{type:'input_value',name:'Y2',check:'Number'}], inputsInline:true, previousStatement:null, nextStatement:null, colour:C_DRAW },
+  stmt({ type:'pd_clear', message0:'rensa skärmen', colour:C_DRAW, tooltip:'Gör hela skärmen vit.' }),
+  stmt({ type:'pd_fill_screen', message0:'fyll skärmen med %1', args0:[{type:'field_dropdown',name:'C',options:COLORS}], colour:C_DRAW }),
+  stmt({ type:'pd_color', message0:'rita med %1', args0:[{type:'field_dropdown',name:'C',options:COLORS}], colour:C_DRAW, tooltip:'Väljer färg för det som ritas efter det här blocket. Grått blir ett rutmönster, precis som på en riktig Playdate.' }),
+  stmt({ type:'pd_line_width', message0:'linjetjocklek %1', args0:[{type:'input_value',name:'W',check:'Number'}], colour:C_DRAW }),
+  stmt({ type:'pd_text', message0:'skriv %1 vid x %2 y %3 storlek %4', args0:[{type:'input_value',name:'TEXT'},{type:'input_value',name:'X',check:'Number'},{type:'input_value',name:'Y',check:'Number'},{type:'field_dropdown',name:'SIZE',options:SIZES}], colour:C_DRAW, tooltip:'Skriver text eller ett tal. x och y är textens övre vänstra hörn.' }),
+  stmt({ type:'pd_text_center', message0:'skriv %1 i mitten, y %2 storlek %3', args0:[{type:'input_value',name:'TEXT'},{type:'input_value',name:'Y',check:'Number'},{type:'field_dropdown',name:'SIZE',options:SIZES}], colour:C_DRAW, tooltip:'Skriver text mitt på skärmen i sidled.' }),
+  stmt({ type:'pd_rect', message0:'rita rektangel %1 x %2 y %3 bredd %4 höjd %5', args0:[{type:'field_dropdown',name:'FILL',options:FILL},{type:'input_value',name:'X',check:'Number'},{type:'input_value',name:'Y',check:'Number'},{type:'input_value',name:'W',check:'Number'},{type:'input_value',name:'H',check:'Number'}], colour:C_DRAW, tooltip:'x och y är övre vänstra hörnet.' }),
+  stmt({ type:'pd_circle', message0:'rita cirkel %1 mitt x %2 y %3 radie %4', args0:[{type:'field_dropdown',name:'FILL',options:FILL},{type:'input_value',name:'X',check:'Number'},{type:'input_value',name:'Y',check:'Number'},{type:'input_value',name:'R',check:'Number'}], colour:C_DRAW }),
+  stmt({ type:'pd_triangle', message0:'rita triangel %1 x %2 y %3 x %4 y %5 x %6 y %7', args0:[{type:'field_dropdown',name:'FILL',options:FILL},{type:'input_value',name:'X1',check:'Number'},{type:'input_value',name:'Y1',check:'Number'},{type:'input_value',name:'X2',check:'Number'},{type:'input_value',name:'Y2',check:'Number'},{type:'input_value',name:'X3',check:'Number'},{type:'input_value',name:'Y3',check:'Number'}], colour:C_DRAW, tooltip:'Ange de tre hörnen.' }),
+  stmt({ type:'pd_line', message0:'rita linje från x %1 y %2 till x %3 y %4', args0:[{type:'input_value',name:'X1',check:'Number'},{type:'input_value',name:'Y1',check:'Number'},{type:'input_value',name:'X2',check:'Number'},{type:'input_value',name:'Y2',check:'Number'}], colour:C_DRAW }),
 
-  { type:'pd_sound', message0:'spela ljud %1', args0:[{type:'field_dropdown',name:'S',options:SOUNDS}], previousStatement:null, nextStatement:null, colour:C_SOUND },
-  { type:'pd_tone', message0:'spela ton %1 Hz i %2 sekunder', args0:[{type:'input_value',name:'F',check:'Number'},{type:'input_value',name:'D',check:'Number'}], inputsInline:true, previousStatement:null, nextStatement:null, colour:C_SOUND, tooltip:'440 Hz är tonen A. Högre tal ger ljusare ton.' },
+  stmt({ type:'pd_image', message0:'rita %1 med mitten vid x %2 y %3 gånger %4', args0:[{type:'field_dropdown',name:'IMG',options:imageOptions},{type:'input_value',name:'X',check:'Number'},{type:'input_value',name:'Y',check:'Number'},{type:'input_value',name:'S',check:'Number'}], colour:C_IMG, tooltip:'Ritar en bild. "gånger" gör bilden större: 1 = 16 punkter, 4 = 64 punkter.' }),
+  stmt({ type:'pd_image_rot', message0:'rita %1 med mitten vid x %2 y %3 gånger %4 vriden %5 grader', args0:[{type:'field_dropdown',name:'IMG',options:imageOptions},{type:'input_value',name:'X',check:'Number'},{type:'input_value',name:'Y',check:'Number'},{type:'input_value',name:'S',check:'Number'},{type:'input_value',name:'A',check:'Number'}], colour:C_IMG, tooltip:'Som rita bild, men vriden. Prova att vrida med vevens vinkel!' }),
 
-  { type:'pd_is_down', message0:'%1 hålls nere', args0:[{type:'field_dropdown',name:'BTN',options:BUTTONS}], output:'Boolean', colour:C_INPUT },
+  stmt({ type:'pd_sound', message0:'spela ljud %1', args0:[{type:'field_dropdown',name:'S',options:SOUNDS}], colour:C_SOUND }),
+  stmt({ type:'pd_note', message0:'spela not %1 i %2 sekunder', args0:[{type:'field_dropdown',name:'N',options:NOTES},{type:'input_value',name:'D',check:'Number'}], colour:C_SOUND, tooltip:'Spela flera noter efter varandra med "var … sekund" för att göra en melodi.' }),
+  stmt({ type:'pd_tone', message0:'spela ton %1 Hz i %2 sekunder', args0:[{type:'input_value',name:'F',check:'Number'},{type:'input_value',name:'D',check:'Number'}], colour:C_SOUND, tooltip:'440 Hz är tonen A. Högre tal ger ljusare ton.' }),
+
+  { type:'pd_is_down', message0:'%1 hålls nere', args0:[btnField], output:'Boolean', colour:C_INPUT },
+  { type:'pd_dpad_x', message0:'styrkors i sidled', output:'Number', colour:C_INPUT, tooltip:'-1 när vänster hålls nere, 1 när höger hålls nere, annars 0.' },
+  { type:'pd_dpad_y', message0:'styrkors upp/ner', output:'Number', colour:C_INPUT, tooltip:'-1 när upp hålls nere, 1 när ner hålls nere, annars 0.' },
   { type:'pd_crank_change', message0:'vevens ändring', output:'Number', colour:C_INPUT, tooltip:'Hur många grader veven vridits sedan förra bildrutan. Minus = baklänges.' },
   { type:'pd_crank_angle', message0:'vevens vinkel', output:'Number', colour:C_INPUT, tooltip:'0–360 grader. 0 = rakt upp.' },
   { type:'pd_time', message0:'sekunder sedan start', output:'Number', colour:C_INPUT },
-]);
 
-['pd_on_start','pd_on_frame','pd_on_button','pd_on_crank','pd_on_timer'].forEach(t => {
+  { type:'pd_near', message0:'x %1 y %2 är närmare än %3 från x %4 y %5', args0:[{type:'input_value',name:'X1',check:'Number'},{type:'input_value',name:'Y1',check:'Number'},{type:'input_value',name:'R',check:'Number'},{type:'input_value',name:'X2',check:'Number'},{type:'input_value',name:'Y2',check:'Number'}], inputsInline:true, output:'Boolean', colour:C_GAME, tooltip:'Sant om de två punkterna är nära varandra. Bra för att se om gubben tar stjärnan.' },
+  { type:'pd_box_hit', message0:'ruta x %1 y %2 b %3 h %4 krockar med ruta x %5 y %6 b %7 h %8', args0:[{type:'input_value',name:'X1',check:'Number'},{type:'input_value',name:'Y1',check:'Number'},{type:'input_value',name:'W1',check:'Number'},{type:'input_value',name:'H1',check:'Number'},{type:'input_value',name:'X2',check:'Number'},{type:'input_value',name:'Y2',check:'Number'},{type:'input_value',name:'W2',check:'Number'},{type:'input_value',name:'H2',check:'Number'}], inputsInline:true, output:'Boolean', colour:C_GAME, tooltip:'Sant om två rektanglar överlappar. x och y är övre vänstra hörnet.' },
+  { type:'pd_distance', message0:'avstånd från x %1 y %2 till x %3 y %4', args0:[{type:'input_value',name:'X1',check:'Number'},{type:'input_value',name:'Y1',check:'Number'},{type:'input_value',name:'X2',check:'Number'},{type:'input_value',name:'Y2',check:'Number'}], inputsInline:true, output:'Number', colour:C_GAME },
+  { type:'pd_chance', message0:'chans %1 %', args0:[{type:'input_value',name:'P',check:'Number'}], inputsInline:true, output:'Boolean', colour:C_GAME, tooltip:'Sant ibland. "chans 10 %" är sant ungefär var tionde gång.' },
+  { type:'pd_pretty', message0:'snyggt tal %1', args0:[{type:'input_value',name:'N',check:'Number'}], inputsInline:true, output:'String', colour:C_GAME, tooltip:'Avrundar och skriver stora tal med mellanslag: 1 234 567.' },
+  stmt({ type:'pd_save', message0:'spara värde %1 med namnet %2', args0:[{type:'input_value',name:'V'},{type:'field_input',name:'K',text:'rekord'}], colour:C_GAME, tooltip:'Kommer ihåg värdet till nästa gång spelet startar. Spara när något ändras, inte varje bildruta.' }),
+  { type:'pd_load', message0:'sparat värde %1 , annars %2', args0:[{type:'field_input',name:'K',text:'rekord'},{type:'input_value',name:'D'}], inputsInline:true, output:null, colour:C_GAME, tooltip:'Hämtar ett sparat värde. Finns inget sparat än blir det talet efter "annars".' },
+  stmt({ type:'pd_forget', message0:'glöm allt sparat', colour:C_GAME }),
+  stmt({ type:'pd_shake', message0:'skaka skärmen i %1 sekunder', args0:[{type:'input_value',name:'S',check:'Number'}], colour:C_GAME }),
+  stmt({ type:'pd_invert', message0:'vänd skärmens färger %1', args0:[{type:'field_dropdown',name:'ON',options:[['på','on'],['av','off']]}], colour:C_GAME }),
+  stmt({ type:'pd_restart', message0:'börja om (kör startblocken igen)', colour:C_GAME, tooltip:'Bra vid "game over". Kör alla "när spelet startar"-block igen.' }),
+]);
+['pd_on_start','pd_on_frame','pd_on_button','pd_on_release','pd_on_hold','pd_on_crank','pd_on_timer'].forEach(t => {
   const init = Blockly.Blocks[t].init;
   Blockly.Blocks[t].init = function () { init.call(this); this.hat = 'cap'; };
 });
 
 /* ---------- Kod till simulatorn (JavaScript) ---------- */
-const v = (b, g, name, d) => g.valueToCode(b, name, JSO.NONE) || d;
+const v = (b, g, name, d) => g.valueToCode(b, name, JSO.COMMA) || d;
+const q = s => JSON.stringify(String(s));
 JS.INFINITE_LOOP_TRAP = 'if (--pd.trap < 0) throw new Error("En loop verkar aldrig ta slut.");\n';
 const jsHat = (kind, extra) => (b, g) => `pd.on${kind}(${extra ? extra(b) + ', ' : ''}function () {\n${g.statementToCode(b, 'DO')}});\n`;
+const jsBtn = b => q(b.getFieldValue('BTN'));
 Object.assign(JS.forBlock, {
   pd_on_start: jsHat('Start'), pd_on_frame: jsHat('Frame'), pd_on_crank: jsHat('Crank'),
-  pd_on_button: jsHat('Button', b => `'${b.getFieldValue('BTN')}'`),
+  pd_on_button: jsHat('Button', jsBtn), pd_on_release: jsHat('Release', jsBtn), pd_on_hold: jsHat('Hold', jsBtn),
   pd_on_timer: jsHat('Timer', b => Number(b.getFieldValue('SEC'))),
   pd_clear: () => 'pd.clear();\n',
-  pd_color: b => `pd.color('${b.getFieldValue('C')}');\n`,
-  pd_text: (b, g) => `pd.text(${v(b,g,'TEXT',"''")}, ${v(b,g,'X','0')}, ${v(b,g,'Y','0')}, '${b.getFieldValue('SIZE')}');\n`,
-  pd_text_center: (b, g) => `pd.textCenter(${v(b,g,'TEXT',"''")}, ${v(b,g,'Y','0')}, '${b.getFieldValue('SIZE')}');\n`,
-  pd_image: (b, g) => `pd.image('${b.getFieldValue('IMG')}', ${v(b,g,'X','200')}, ${v(b,g,'Y','120')}, ${v(b,g,'S','1')});\n`,
+  pd_fill_screen: b => `pd.fillScreen(${q(b.getFieldValue('C'))});\n`,
+  pd_color: b => `pd.color(${q(b.getFieldValue('C'))});\n`,
+  pd_line_width: (b, g) => `pd.lineWidth(${v(b,g,'W','1')});\n`,
+  pd_text: (b, g) => `pd.text(${v(b,g,'TEXT',"''")}, ${v(b,g,'X','0')}, ${v(b,g,'Y','0')}, ${q(b.getFieldValue('SIZE'))});\n`,
+  pd_text_center: (b, g) => `pd.textCenter(${v(b,g,'TEXT',"''")}, ${v(b,g,'Y','0')}, ${q(b.getFieldValue('SIZE'))});\n`,
   pd_rect: (b, g) => `pd.rect(${v(b,g,'X','0')}, ${v(b,g,'Y','0')}, ${v(b,g,'W','10')}, ${v(b,g,'H','10')}, ${b.getFieldValue('FILL') === 'fill'});\n`,
   pd_circle: (b, g) => `pd.circle(${v(b,g,'X','200')}, ${v(b,g,'Y','120')}, ${v(b,g,'R','10')}, ${b.getFieldValue('FILL') === 'fill'});\n`,
+  pd_triangle: (b, g) => `pd.triangle(${['X1','Y1','X2','Y2','X3','Y3'].map(n => v(b,g,n,'0')).join(', ')}, ${b.getFieldValue('FILL') === 'fill'});\n`,
   pd_line: (b, g) => `pd.line(${v(b,g,'X1','0')}, ${v(b,g,'Y1','0')}, ${v(b,g,'X2','0')}, ${v(b,g,'Y2','0')});\n`,
-  pd_sound: b => `pd.sound('${b.getFieldValue('S')}');\n`,
+  pd_image: (b, g) => `pd.image(${q(b.getFieldValue('IMG'))}, ${v(b,g,'X','200')}, ${v(b,g,'Y','120')}, ${v(b,g,'S','1')}, 0);\n`,
+  pd_image_rot: (b, g) => `pd.image(${q(b.getFieldValue('IMG'))}, ${v(b,g,'X','200')}, ${v(b,g,'Y','120')}, ${v(b,g,'S','1')}, ${v(b,g,'A','0')});\n`,
+  pd_sound: b => `pd.sound(${q(b.getFieldValue('S'))});\n`,
+  pd_note: (b, g) => `pd.tone(${Number(b.getFieldValue('N'))}, ${v(b,g,'D','0.2')});\n`,
   pd_tone: (b, g) => `pd.tone(${v(b,g,'F','440')}, ${v(b,g,'D','0.2')});\n`,
-  pd_is_down: b => [`pd.isDown('${b.getFieldValue('BTN')}')`, JSO.FUNCTION_CALL],
+  pd_is_down: b => [`pd.isDown(${jsBtn(b)})`, JSO.FUNCTION_CALL],
+  pd_dpad_x: () => ['pd.dpadX()', JSO.FUNCTION_CALL],
+  pd_dpad_y: () => ['pd.dpadY()', JSO.FUNCTION_CALL],
   pd_crank_change: () => ['pd.crankChange()', JSO.FUNCTION_CALL],
   pd_crank_angle: () => ['pd.crankAngle()', JSO.FUNCTION_CALL],
   pd_time: () => ['pd.time()', JSO.FUNCTION_CALL],
+  pd_near: (b, g) => [`pd.near(${['X1','Y1','R','X2','Y2'].map(n => v(b,g,n,'0')).join(', ')})`, JSO.FUNCTION_CALL],
+  pd_box_hit: (b, g) => [`pd.boxHit(${['X1','Y1','W1','H1','X2','Y2','W2','H2'].map(n => v(b,g,n,'0')).join(', ')})`, JSO.FUNCTION_CALL],
+  pd_distance: (b, g) => [`pd.dist(${['X1','Y1','X2','Y2'].map(n => v(b,g,n,'0')).join(', ')})`, JSO.FUNCTION_CALL],
+  pd_chance: (b, g) => [`pd.chance(${v(b,g,'P','50')})`, JSO.FUNCTION_CALL],
+  pd_pretty: (b, g) => [`pd.pretty(${v(b,g,'N','0')})`, JSO.FUNCTION_CALL],
+  pd_save: (b, g) => `pd.store(${q(b.getFieldValue('K'))}, ${v(b,g,'V','0')});\n`,
+  pd_load: (b, g) => [`pd.load(${q(b.getFieldValue('K'))}, ${v(b,g,'D','0')})`, JSO.FUNCTION_CALL],
+  pd_forget: () => 'pd.forget();\n',
+  pd_shake: (b, g) => `pd.shake(${v(b,g,'S','0.3')});\n`,
+  pd_invert: b => `pd.invert(${b.getFieldValue('ON') === 'on'});\n`,
+  pd_restart: () => 'pd.restart();\n',
 });
 
 /* ---------- Kod till riktig Playdate (Lua) ---------- */
 const lv = (b, g, name, d) => g.valueToCode(b, name, LO.NONE) || d;
-const luaHat = (list, extra) => (b, g) => {
+const lq = s => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+const luaHat = (list, btn) => (b, g) => {
   const body = g.statementToCode(b, 'DO');
   if (list === '__timers') return `table.insert(__timers, { ms = ${Math.round(Number(b.getFieldValue('SEC')) * 1000)}, last = pd.getCurrentTimeMilliseconds(), f = function()\n${body}end })\n`;
-  return `table.insert(${list}, ${extra ? '{ ' + extra(b) + ', function()\n' + body + 'end }' : 'function()\n' + body + 'end'})\n`;
+  if (btn) return `table.insert(${list}, { ${LUA_BTN[b.getFieldValue('BTN')]}, function()\n${body}end })\n`;
+  return `table.insert(${list}, function()\n${body}end)\n`;
 };
 const useImage = (g, name) => {
-  g.definitions_['img_' + name] = `__imgData.${name} = {\n` + IMAGES[name].map(r => `  "${r}",`).join('\n') + '\n}';
+  const rows = getImage(name);
+  if (!rows) return false;
+  g.definitions_['img_' + name] = `__imgData[${lq(name)}] = {\n` + rows.map(r => `  "${r}",`).join('\n') + '\n}';
+  return true;
 };
+const fill = b => b.getFieldValue('FILL') === 'fill';
 Object.assign(LUA.forBlock, {
   pd_on_start: luaHat('__start'), pd_on_frame: luaHat('__frame'), pd_on_crank: luaHat('__crank'),
-  pd_on_button: luaHat('__buttons', b => LUA_BTN[b.getFieldValue('BTN')]),
+  pd_on_button: luaHat('__buttons', true), pd_on_release: luaHat('__releases', true), pd_on_hold: luaHat('__holds', true),
   pd_on_timer: luaHat('__timers'),
   pd_clear: () => 'gfx.clear(gfx.kColorWhite)\n',
-  pd_color: b => b.getFieldValue('C') === 'white'
-    ? 'gfx.setColor(gfx.kColorWhite)\ngfx.setImageDrawMode(gfx.kDrawModeFillWhite)\n'
-    : 'gfx.setColor(gfx.kColorBlack)\ngfx.setImageDrawMode(gfx.kDrawModeCopy)\n',
-  pd_text: (b, g) => `__setFont("${b.getFieldValue('SIZE')}")\ngfx.drawText(tostring(${lv(b,g,'TEXT','""')}), ${lv(b,g,'X','0')}, ${lv(b,g,'Y','0')})\n`,
-  pd_text_center: (b, g) => `__setFont("${b.getFieldValue('SIZE')}")\ngfx.drawTextAligned(tostring(${lv(b,g,'TEXT','""')}), 200, ${lv(b,g,'Y','0')}, kTextAlignment.center)\n`,
-  pd_image: (b, g) => { const n = b.getFieldValue('IMG'); useImage(g, n); return `__drawImage("${n}", ${lv(b,g,'X','200')}, ${lv(b,g,'Y','120')}, ${lv(b,g,'S','1')})\n`; },
-  pd_rect: (b, g) => `gfx.${b.getFieldValue('FILL') === 'fill' ? 'fillRect' : 'drawRect'}(${lv(b,g,'X','0')}, ${lv(b,g,'Y','0')}, ${lv(b,g,'W','10')}, ${lv(b,g,'H','10')})\n`,
-  pd_circle: (b, g) => `gfx.${b.getFieldValue('FILL') === 'fill' ? 'fillCircleAtPoint' : 'drawCircleAtPoint'}(${lv(b,g,'X','200')}, ${lv(b,g,'Y','120')}, ${lv(b,g,'R','10')})\n`,
+  pd_fill_screen: b => `__fillScreen("${b.getFieldValue('C')}")\n`,
+  pd_color: b => `__setColor("${b.getFieldValue('C')}")\n`,
+  pd_line_width: (b, g) => `gfx.setLineWidth(${lv(b,g,'W','1')})\n`,
+  pd_text: (b, g) => `__setFont("${b.getFieldValue('SIZE')}")\ngfx.drawText(__str(${lv(b,g,'TEXT','""')}), ${lv(b,g,'X','0')}, ${lv(b,g,'Y','0')})\n`,
+  pd_text_center: (b, g) => `__setFont("${b.getFieldValue('SIZE')}")\ngfx.drawTextAligned(__str(${lv(b,g,'TEXT','""')}), 200, ${lv(b,g,'Y','0')}, kTextAlignment.center)\n`,
+  pd_rect: (b, g) => `gfx.${fill(b) ? 'fillRect' : 'drawRect'}(${lv(b,g,'X','0')}, ${lv(b,g,'Y','0')}, ${lv(b,g,'W','10')}, ${lv(b,g,'H','10')})\n`,
+  pd_circle: (b, g) => `gfx.${fill(b) ? 'fillCircleAtPoint' : 'drawCircleAtPoint'}(${lv(b,g,'X','200')}, ${lv(b,g,'Y','120')}, ${lv(b,g,'R','10')})\n`,
+  pd_triangle: (b, g) => `gfx.${fill(b) ? 'fillTriangle' : 'drawTriangle'}(${['X1','Y1','X2','Y2','X3','Y3'].map(n => lv(b,g,n,'0')).join(', ')})\n`,
   pd_line: (b, g) => `gfx.drawLine(${lv(b,g,'X1','0')}, ${lv(b,g,'Y1','0')}, ${lv(b,g,'X2','0')}, ${lv(b,g,'Y2','0')})\n`,
-  pd_sound: b => { const [f, d] = SOUND_DEF[b.getFieldValue('S')]; return `__synth:playNote(${f}, 0.4, ${d})\n`; },
-  pd_tone: (b, g) => `__synth:playNote(${lv(b,g,'F','440')}, 0.4, ${lv(b,g,'D','0.2')})\n`,
+  pd_image: (b, g) => { const n = b.getFieldValue('IMG'); return useImage(g, n) ? `__drawImage(${lq(n)}, ${lv(b,g,'X','200')}, ${lv(b,g,'Y','120')}, ${lv(b,g,'S','1')}, 0)\n` : ''; },
+  pd_image_rot: (b, g) => { const n = b.getFieldValue('IMG'); return useImage(g, n) ? `__drawImage(${lq(n)}, ${lv(b,g,'X','200')}, ${lv(b,g,'Y','120')}, ${lv(b,g,'S','1')}, ${lv(b,g,'A','0')})\n` : ''; },
+  pd_sound: b => { const [w, f, d] = SOUND_DEF[b.getFieldValue('S')]; return `__play("${w}", ${f}, ${d})\n`; },
+  pd_note: (b, g) => `__play("square", ${Number(b.getFieldValue('N'))}, ${lv(b,g,'D','0.2')})\n`,
+  pd_tone: (b, g) => `__play("square", ${lv(b,g,'F','440')}, ${lv(b,g,'D','0.2')})\n`,
   pd_is_down: b => [`pd.buttonIsPressed(${LUA_BTN[b.getFieldValue('BTN')]})`, LO.HIGH],
+  pd_dpad_x: () => ['__dpad(pd.kButtonLeft, pd.kButtonRight)', LO.HIGH],
+  pd_dpad_y: () => ['__dpad(pd.kButtonUp, pd.kButtonDown)', LO.HIGH],
   pd_crank_change: () => ['__crankChange', LO.ATOMIC],
   pd_crank_angle: () => ['pd.getCrankPosition()', LO.HIGH],
   pd_time: () => ['(pd.getCurrentTimeMilliseconds() / 1000)', LO.ATOMIC],
+  pd_near: (b, g) => [`__near(${['X1','Y1','R','X2','Y2'].map(n => lv(b,g,n,'0')).join(', ')})`, LO.HIGH],
+  pd_box_hit: (b, g) => [`__boxHit(${['X1','Y1','W1','H1','X2','Y2','W2','H2'].map(n => lv(b,g,n,'0')).join(', ')})`, LO.HIGH],
+  pd_distance: (b, g) => [`__dist(${['X1','Y1','X2','Y2'].map(n => lv(b,g,n,'0')).join(', ')})`, LO.HIGH],
+  pd_chance: (b, g) => [`(math.random() * 100 < ${lv(b,g,'P','50')})`, LO.ATOMIC],
+  pd_pretty: (b, g) => [`__pretty(${lv(b,g,'N','0')})`, LO.HIGH],
+  pd_save: (b, g) => `__store(${lq(b.getFieldValue('K'))}, ${lv(b,g,'V','0')})\n`,
+  pd_load: (b, g) => [`__load(${lq(b.getFieldValue('K'))}, ${lv(b,g,'D','0')})`, LO.HIGH],
+  pd_forget: () => '__save = {}\n__saveDirty = true\n',
+  pd_shake: (b, g) => `__shakeUntil = pd.getCurrentTimeMilliseconds() + (${lv(b,g,'S','0.3')}) * 1000\n`,
+  pd_invert: b => `pd.display.setInverted(${b.getFieldValue('ON') === 'on'})\n`,
+  pd_restart: () => '__restartFlag = true\n',
 });
 
 const LUA_HEAD = `-- Skapat med Playdate-block (falkai.org/p/playdate)
@@ -263,10 +383,12 @@ import "CoreLibs/graphics"
 local pd <const> = playdate
 local gfx <const> = playdate.graphics
 
-local __start, __frame, __buttons, __crank, __timers = {}, {}, {}, {}, {}
+local __start, __frame, __buttons, __releases, __holds, __crank, __timers = {}, {}, {}, {}, {}, {}, {}
 local __crankChange = 0
-local __synth = pd.sound.synth.new(pd.sound.kWaveSquare)
+local __restartFlag = false
+local __shakeUntil = 0
 
+-- Text
 local __fontPaths = { small = "/System/Fonts/Roobert-11-Medium", large = "/System/Fonts/Roobert-24-Medium" }
 local __fonts = {}
 local function __setFont(size)
@@ -274,9 +396,45 @@ local function __setFont(size)
   __fonts[size] = __fonts[size] or gfx.font.new(__fontPaths[size])
   gfx.setFont(__fonts[size] or gfx.getSystemFont())
 end
+local function __str(v)
+  if type(v) == "number" then
+    if v == math.floor(v) and math.abs(v) < 1e15 then return string.format("%d", v) end
+    return tostring(math.floor(v * 100 + 0.5) / 100)
+  end
+  return tostring(v)
+end
+local function __pretty(n)
+  local s = string.format("%d", math.floor((tonumber(n) or 0) + 0.5))
+  local r = s:reverse():gsub("(%d%d%d)", "%1 ")
+  r = r:reverse():gsub("^ ", "")
+  r = r:gsub("^%- ", "-")
+  return r
+end
 
+-- Färger (grått = rutmönster)
+local __color = "black"
+local __dither = { gray = 0.5, light = 0.25, dark = 0.75 }
+local function __setColor(c)
+  __color = c
+  if c == "white" then
+    gfx.setColor(gfx.kColorWhite)
+    gfx.setImageDrawMode(gfx.kDrawModeFillWhite)
+  else
+    gfx.setColor(gfx.kColorBlack)
+    gfx.setImageDrawMode(gfx.kDrawModeCopy)
+    if __dither[c] then gfx.setDitherPattern(__dither[c], gfx.image.kDitherTypeBayer2x2) end
+  end
+end
+local function __fillScreen(c)
+  local old = __color
+  __setColor(c)
+  gfx.fillRect(0, 0, 400, 240)
+  __setColor(old)
+end
+
+-- Bilder
 local __imgData, __imgs = {}, {}
-local function __drawImage(name, x, y, s)
+local function __drawImage(name, x, y, s, angle)
   if not __imgs[name] then
     local rows = __imgData[name]
     local img = gfx.image.new(16, 16, gfx.kColorClear)
@@ -290,8 +448,40 @@ local function __drawImage(name, x, y, s)
     gfx.popContext()
     __imgs[name] = img
   end
-  __imgs[name]:drawScaled(x - 8 * s, y - 8 * s, s)
+  if angle == 0 then
+    __imgs[name]:drawScaled(x - 8 * s, y - 8 * s, s)
+  else
+    __imgs[name]:drawRotated(x, y, angle, s)
+  end
 end
+
+-- Ljud
+local __waves = { square = pd.sound.kWaveSquare, triangle = pd.sound.kWaveTriangle, sine = pd.sound.kWaveSine, noise = pd.sound.kWaveNoise }
+local __synths = {}
+local function __play(wave, freq, dur)
+  __synths[wave] = __synths[wave] or pd.sound.synth.new(__waves[wave])
+  __synths[wave]:playNote(freq, 0.4, dur)
+end
+
+-- Spel
+local function __dpad(minus, plus)
+  local v = 0
+  if pd.buttonIsPressed(minus) then v = v - 1 end
+  if pd.buttonIsPressed(plus) then v = v + 1 end
+  return v
+end
+local function __dist(x1, y1, x2, y2) return math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) end
+local function __near(x1, y1, r, x2, y2) return __dist(x1, y1, x2, y2) < r end
+local function __boxHit(x1, y1, w1, h1, x2, y2, w2, h2)
+  return x1 < x2 + w2 and x2 < x1 + w1 and y1 < y2 + h2 and y2 < y1 + h1
+end
+
+-- Sparat
+local __save = pd.datastore.read() or {}
+local __saveDirty, __lastWrite = false, 0
+local function __store(k, v) __save[k] = v; __saveDirty = true end
+local function __load(k, d) if __save[k] == nil then return d end return __save[k] end
+function pd.gameWillTerminate() pd.datastore.write(__save) end
 `;
 const LUA_FOOT = `
 for _, f in ipairs(__start) do f() end
@@ -299,6 +489,12 @@ for _, f in ipairs(__start) do f() end
 function pd.update()
   for _, b in ipairs(__buttons) do
     if pd.buttonJustPressed(b[1]) then b[2]() end
+  end
+  for _, b in ipairs(__releases) do
+    if pd.buttonJustReleased(b[1]) then b[2]() end
+  end
+  for _, b in ipairs(__holds) do
+    if pd.buttonIsPressed(b[1]) then b[2]() end
   end
   __crankChange = pd.getCrankChange()
   if __crankChange ~= 0 then
@@ -309,42 +505,87 @@ function pd.update()
     if now - t.last >= t.ms then t.last = now; t.f() end
   end
   for _, f in ipairs(__frame) do f() end
+  if __restartFlag then
+    __restartFlag = false
+    for _, t in ipairs(__timers) do t.last = now end
+    for _, f in ipairs(__start) do f() end
+  end
+  if now < __shakeUntil then
+    pd.display.setOffset(math.random(-3, 3), math.random(-3, 3))
+  else
+    pd.display.setOffset(0, 0)
+  end
+  if __saveDirty and now - __lastWrite > 1000 then
+    pd.datastore.write(__save)
+    __saveDirty, __lastWrite = false, now
+  end
 end
 `;
 
 /* ---------- Verktygslådan ---------- */
 const num = n => ({ shadow: { type: 'math_number', fields: { NUM: n } } });
 const txt = t => ({ shadow: { type: 'text', fields: { TEXT: t } } });
-const blk = (type, inputs, fields) => ({ kind: 'block', type, inputs, fields });
+const blk = (type, inputs, fields, extra) => ({ kind: 'block', type, inputs, fields, ...extra });
+const label = text => ({ kind: 'label', text });
 const toolbox = { kind: 'categoryToolbox', contents: [
   { kind:'category', name:'Händelser', colour:C_EVENT, contents:[
-    blk('pd_on_start'), blk('pd_on_frame'), blk('pd_on_button'), blk('pd_on_crank'), blk('pd_on_timer') ]},
+    blk('pd_on_start'), blk('pd_on_frame'), blk('pd_on_button'), blk('pd_on_hold'), blk('pd_on_release'),
+    blk('pd_on_crank'), blk('pd_on_timer') ]},
   { kind:'category', name:'Rita', colour:C_DRAW, contents:[
-    blk('pd_clear'), blk('pd_color'),
+    blk('pd_clear'), blk('pd_fill_screen'), blk('pd_color'), blk('pd_line_width', { W: num(3) }),
+    label('Text'),
     blk('pd_text', { TEXT: txt('Hej!'), X: num(10), Y: num(10) }),
     blk('pd_text_center', { TEXT: txt('Hej!'), Y: num(100) }),
-    blk('pd_image', { X: num(200), Y: num(120), S: num(4) }),
+    label('Former'),
     blk('pd_rect', { X: num(10), Y: num(10), W: num(50), H: num(30) }),
     blk('pd_circle', { X: num(200), Y: num(120), R: num(20) }),
+    blk('pd_triangle', { X1: num(200), Y1: num(60), X2: num(150), Y2: num(160), X3: num(250), Y3: num(160) }),
     blk('pd_line', { X1: num(0), Y1: num(0), X2: num(400), Y2: num(240) }) ]},
+  { kind:'category', name:'Bilder', colour:C_IMG, contents:[
+    label('Egna bilder ritar du i 🎨 Mina bilder'),
+    blk('pd_image', { X: num(200), Y: num(120), S: num(4) }),
+    blk('pd_image_rot', { X: num(200), Y: num(120), S: num(4), A: { block: { type: 'pd_crank_angle' } } }) ]},
   { kind:'category', name:'Knappar & vev', colour:C_INPUT, contents:[
-    blk('pd_is_down'), blk('pd_crank_change'), blk('pd_crank_angle'), blk('pd_time') ]},
+    blk('pd_is_down'), blk('pd_dpad_x'), blk('pd_dpad_y'), blk('pd_crank_change'), blk('pd_crank_angle'), blk('pd_time') ]},
   { kind:'category', name:'Ljud', colour:C_SOUND, contents:[
-    blk('pd_sound'), blk('pd_tone', { F: num(440), D: num(0.2) }) ]},
+    blk('pd_sound'), blk('pd_note', { D: num(0.2) }), blk('pd_tone', { F: num(440), D: num(0.2) }) ]},
+  { kind:'category', name:'Spel', colour:C_GAME, contents:[
+    label('Krockar och avstånd'),
+    blk('pd_near', { X1: num(0), Y1: num(0), R: num(20), X2: num(0), Y2: num(0) }),
+    blk('pd_box_hit', { X1: num(0), Y1: num(0), W1: num(20), H1: num(20), X2: num(10), Y2: num(10), W2: num(20), H2: num(20) }),
+    blk('pd_distance', { X1: num(0), Y1: num(0), X2: num(100), Y2: num(100) }),
+    label('Slump och tal'),
+    blk('pd_chance', { P: num(10) }),
+    blk('pd_pretty', { N: num(1234567) }),
+    label('Komma ihåg till nästa gång'),
+    blk('pd_save', { V: num(0) }), blk('pd_load', { D: num(0) }), blk('pd_forget'),
+    label('Effekter'),
+    blk('pd_shake', { S: num(0.3) }), blk('pd_invert'), blk('pd_restart') ]},
   { kind:'sep' },
   { kind:'category', name:'Om och jämför', categorystyle:'logic_category', contents:[
-    blk('controls_if'), { kind:'block', type:'controls_if', extraState:{ hasElse:true } },
-    blk('logic_compare', { A: num(0), B: num(10) }), blk('logic_operation'), blk('logic_negate'), blk('logic_boolean') ]},
+    blk('controls_if'), blk('controls_if', null, null, { extraState: { hasElse: true } }),
+    blk('controls_if', null, null, { extraState: { elseIfCount: 1, hasElse: true } }),
+    blk('logic_compare', { A: num(0), B: num(10) }), blk('logic_operation'), blk('logic_negate'), blk('logic_boolean'),
+    blk('logic_ternary') ]},
   { kind:'category', name:'Upprepa', categorystyle:'loop_category', contents:[
     blk('controls_repeat_ext', { TIMES: num(10) }),
-    blk('controls_for', { FROM: num(1), TO: num(10), BY: num(1) }) ]},
+    blk('controls_for', { FROM: num(1), TO: num(10), BY: num(1) }),
+    blk('controls_forEach'), blk('controls_whileUntil'), blk('controls_flow_statements') ]},
   { kind:'category', name:'Räkna', categorystyle:'math_category', contents:[
     blk('math_number'), blk('math_arithmetic', { A: num(1), B: num(1) }),
     blk('math_random_int', { FROM: num(1), TO: num(100) }),
-    blk('math_round', { NUM: num(3.5) }), blk('math_modulo', { DIVIDEND: num(10), DIVISOR: num(3) }) ]},
+    blk('math_round', { NUM: num(3.5) }), blk('math_modulo', { DIVIDEND: num(10), DIVISOR: num(3) }),
+    blk('math_constrain', { VALUE: num(50), LOW: num(0), HIGH: num(400) }),
+    blk('math_single', { NUM: num(9) }), blk('math_trig', { NUM: num(45) }),
+    blk('math_number_property', { NUMBER_TO_CHECK: num(0) }) ]},
   { kind:'category', name:'Text', categorystyle:'text_category', contents:[
-    blk('text'), blk('text_join') ]},
+    blk('text'), blk('text_join'), blk('text_length', { VALUE: txt('abc') }) ]},
+  { kind:'category', name:'Listor', categorystyle:'list_category', contents:[
+    blk('lists_create_empty'), blk('lists_create_with', null, null, { extraState: { itemCount: 3 } }),
+    blk('lists_length'), blk('lists_isEmpty'), blk('lists_getIndex'), blk('lists_setIndex'),
+    blk('lists_indexOf') ]},
   { kind:'category', name:'Variabler', categorystyle:'variable_category', custom:'VARIABLE' },
+  { kind:'category', name:'Egna block', categorystyle:'procedure_category', custom:'PROCEDURE' },
 ]};
 
 /* ---------- Arbetsytan ---------- */
@@ -357,44 +598,58 @@ const ws = Blockly.inject('blocks', {
 ws.addChangeListener(Blockly.Events.disableOrphans);
 
 /* ---------- Exempel ---------- */
-// Små hjälpare för att skriva block i sparformatet
-const S = (type, fields, inputs, next) => ({ type, fields, inputs, ...(next ? { next: { block: next } } : {}) });
+const S = (type, fields, inputs) => ({ type, fields, inputs });
 const chain = list => list.reduceRight((next, b) => (next ? { ...b, next: { block: next } } : b), null);
 const N = n => ({ shadow: { type: 'math_number', fields: { NUM: n } } });
 const T = t => ({ shadow: { type: 'text', fields: { TEXT: t } } });
-const VAR = id => ({ block: { type: 'variables_get', fields: { VAR: { id } } } });
+const getV = id => ({ type: 'variables_get', fields: { VAR: { id } } });
 const withShadow = (shadow, block) => ({ ...shadow, block });
-const hat = (type, x, y, body, fields) => ({ type, x, y, fields, inputs: body ? { DO: { block: chain(body) } } : undefined });
-const setVar = (id, n) => S('variables_set', { VAR: { id } }, { VALUE: { block: { type: 'math_number', fields: { NUM: n } } } });
-const changeVar = (id, n) => S('math_change', { VAR: { id } }, { DELTA: N(n) });
+const hat = (type, body, fields) => ({ type, x: 20, y: 20, fields, inputs: body ? { DO: { block: chain(body) } } : undefined });
+const setVar = (id, value) => S('variables_set', { VAR: { id } }, { VALUE: { block: typeof value === 'number' ? { type: 'math_number', fields: { NUM: value } } : value } });
+const changeVar = (id, by) => S('math_change', { VAR: { id } }, { DELTA: typeof by === 'number' ? N(by) : withShadow(N(1), by) });
 const join = (a, b) => ({ block: { type: 'text_join', extraState: { itemCount: 2 }, inputs: { ADD0: a, ADD1: b } } });
+const rand = (a, b) => ({ type: 'math_random_int', inputs: { FROM: N(a), TO: N(b) } });
+const times = (a, n) => ({ type: 'math_arithmetic', fields: { OP: 'MULTIPLY' }, inputs: { A: { block: a }, B: N(n) } });
 const project = (blocks, vars) => ({ blocks: { languageVersion: 0, blocks }, variables: vars.map(([name, id]) => ({ name, id })) });
 
 const EXAMPLES = {
   raknare: project([
-    hat('pd_on_start', 20, 20, [ setVar('n', 0) ]),
-    hat('pd_on_button', 20, 140, [ changeVar('n', 1), S('pd_sound', { S: 'pip' }) ], { BTN: 'a' }),
-    hat('pd_on_frame', 20, 280, [
+    hat('pd_on_start', [ setVar('n', 0) ]),
+    hat('pd_on_button', [ changeVar('n', 1), S('pd_sound', { S: 'pip' }) ], { BTN: 'a' }),
+    hat('pd_on_frame', [
       S('pd_clear'),
-      S('pd_text_center', { SIZE: 'large' }, { TEXT: withShadow(T(''), VAR('n').block), Y: N(100) }),
+      S('pd_text_center', { SIZE: 'large' }, { TEXT: withShadow(T(''), getV('n')), Y: N(100) }),
       S('pd_text_center', { SIZE: 'small' }, { TEXT: T('Tryck på A!'), Y: N(200) }) ]),
   ], [['tryck', 'n']]),
   vev: project([
-    hat('pd_on_start', 20, 20, [ setVar('x', 200) ]),
-    hat('pd_on_crank', 20, 140, [ S('math_change', { VAR: { id: 'x' } }, { DELTA: withShadow(N(1), { type: 'pd_crank_change' }) }) ]),
-    hat('pd_on_frame', 20, 260, [
+    hat('pd_on_start', [ setVar('x', 200) ]),
+    hat('pd_on_crank', [ changeVar('x', { type: 'pd_crank_change' }) ]),
+    hat('pd_on_frame', [
       S('pd_clear'),
-      S('pd_circle', { FILL: 'fill' }, { X: withShadow(N(200), VAR('x').block), Y: N(120), R: N(20) }),
+      S('pd_circle', { FILL: 'fill' }, { X: withShadow(N(200), getV('x')), Y: N(120), R: N(20) }),
       S('pd_text', { SIZE: 'small' }, { TEXT: T('Veva för att flytta bollen'), X: N(10), Y: N(10) }) ]),
   ], [['x', 'x']]),
   kaka: project([
-    hat('pd_on_start', 20, 20, [ setVar('k', 0) ]),
-    hat('pd_on_button', 20, 140, [ changeVar('k', 1), S('pd_sound', { S: 'klick' }) ], { BTN: 'a' }),
-    hat('pd_on_frame', 20, 280, [
+    hat('pd_on_start', [ setVar('k', 0) ]),
+    hat('pd_on_button', [ changeVar('k', 1), S('pd_sound', { S: 'klick' }) ], { BTN: 'a' }),
+    hat('pd_on_frame', [
       S('pd_clear'),
       S('pd_image', { IMG: 'kaka' }, { X: N(200), Y: N(100), S: N(6) }),
-      S('pd_text_center', { SIZE: 'large' }, { TEXT: join(T('Kakor: '), VAR('k')), Y: N(190) }) ]),
+      S('pd_text_center', { SIZE: 'large' }, { TEXT: join(T('Kakor: '), { block: getV('k') }), Y: N(190) }) ]),
   ], [['kakor', 'k']]),
+  samla: project([
+    hat('pd_on_start', [ setVar('x', 200), setVar('y', 120), setVar('sx', rand(20, 380)), setVar('sy', rand(30, 220)), setVar('p', 0) ]),
+    hat('pd_on_frame', [
+      changeVar('x', times({ type: 'pd_dpad_x' }, 4)),
+      changeVar('y', times({ type: 'pd_dpad_y' }, 4)),
+      { type: 'controls_if', inputs: {
+        IF0: { block: S('pd_near', null, { X1: withShadow(N(0), getV('x')), Y1: withShadow(N(0), getV('y')), R: N(24), X2: withShadow(N(0), getV('sx')), Y2: withShadow(N(0), getV('sy')) }) },
+        DO0: { block: chain([ changeVar('p', 1), setVar('sx', rand(20, 380)), setVar('sy', rand(30, 220)), S('pd_sound', { S: 'mynt' }) ]) } } },
+      S('pd_clear'),
+      S('pd_image', { IMG: 'stjarna' }, { X: withShadow(N(0), getV('sx')), Y: withShadow(N(0), getV('sy')), S: N(2) }),
+      S('pd_image', { IMG: 'gubbe' }, { X: withShadow(N(0), getV('x')), Y: withShadow(N(0), getV('y')), S: N(2) }),
+      S('pd_text', { SIZE: 'normal' }, { TEXT: join(T('Poäng: '), { block: getV('p') }), X: N(10), Y: N(8) }) ]),
+  ], [['x', 'x'], ['y', 'y'], ['stjärna x', 'sx'], ['stjärna y', 'sy'], ['poäng', 'p']]),
 };
 
 /* ---------- Simulatorn ---------- */
@@ -405,52 +660,89 @@ const ctx = buf.getContext('2d', { willReadFrequently: true });
 const out = sctx.createImageData(400, 240);
 const OFF = [0xB1, 0xAE, 0xA7], ON = [0x31, 0x2F, 0x28];
 const FONTS = { small: 'bold 12px system-ui, sans-serif', normal: 'bold 18px system-ui, sans-serif', large: 'bold 32px system-ui, sans-serif' };
+const makePattern = cells => { const c = document.createElement('canvas'); c.width = c.height = 2; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 2, 2); x.fillStyle = '#000'; cells.forEach(([a, b]) => x.fillRect(a, b, 1, 1)); return ctx.createPattern(c, 'repeat'); };
+const PAINT = { black: '#000', white: '#fff', gray: makePattern([[0,0],[1,1]]), light: makePattern([[0,0]]), dark: makePattern([[0,0],[1,0],[0,1]]) };
 const statusEl = document.getElementById('status');
-let audio = null;
-const beep = (freq, dur) => {
+
+let audio = null, noiseBuf = null;
+function beep(wave, freq, dur) {
   try {
     audio = audio || new AudioContext();
-    const o = audio.createOscillator(), gn = audio.createGain();
-    o.type = 'square'; o.frequency.value = Math.max(20, Math.min(10000, Number(freq) || 440));
-    gn.gain.value = 0.08;
-    o.connect(gn).connect(audio.destination);
-    const t = audio.currentTime; o.start(t); o.stop(t + Math.max(0.01, Math.min(5, Number(dur) || 0.1)));
+    const t = audio.currentTime, d = Math.max(0.01, Math.min(5, Number(dur) || 0.1));
+    const gn = audio.createGain(); gn.gain.value = 0.08; gn.connect(audio.destination);
+    let src;
+    if (wave === 'noise') {
+      if (!noiseBuf) { noiseBuf = audio.createBuffer(1, audio.sampleRate, audio.sampleRate); const ch = noiseBuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; }
+      src = audio.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+      gn.gain.setValueAtTime(0.12, t); gn.gain.linearRampToValueAtTime(0, t + d);
+    } else {
+      src = audio.createOscillator(); src.type = wave; src.frequency.value = Math.max(20, Math.min(10000, Number(freq) || 440));
+      if (wave !== 'square') gn.gain.value = 0.2;
+    }
+    src.connect(gn); src.start(t); src.stop(t + d);
   } catch (e) { /* inget ljud */ }
-};
+}
 
-const input = { down: new Set(), pressed: new Set(), crank: 0, crankDelta: 0 };
+const input = { down: new Set(), pressed: new Set(), released: new Set(), crank: 0, crankDelta: 0 };
+const display = { inverted: false, shakeUntil: 0 };
+const SAVE_PREFIX = 'playdate-block-data:';
 let game = null;
 
 function makeRuntime() {
-  const h = { start: [], frame: [], button: [], crank: [], timer: [] };
-  let color = '#000', frameDelta = 0;
+  const h = { start: [], frame: [], button: [], release: [], hold: [], crank: [], timer: [] };
+  let color = 'black', lineW = 1, frameDelta = 0, restartFlag = false;
   const t0 = performance.now();
   const n = x => Number(x) || 0;
+  const paint = () => PAINT[color] || '#000';
   const pd = {
     trap: 0,
     onStart: f => h.start.push(f), onFrame: f => h.frame.push(f), onCrank: f => h.crank.push(f),
-    onButton: (b, f) => h.button.push([b, f]),
+    onButton: (b, f) => h.button.push([b, f]), onRelease: (b, f) => h.release.push([b, f]), onHold: (b, f) => h.hold.push([b, f]),
     onTimer: (s, f) => h.timer.push({ ms: Math.max(50, s * 1000), acc: 0, f }),
     clear: () => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 400, 240); },
-    color: c => { color = c === 'white' ? '#fff' : '#000'; },
-    text: (t, x, y, size) => { ctx.font = FONTS[size] || FONTS.normal; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = color; ctx.fillText(fmt(t), n(x), n(y)); },
-    textCenter: (t, y, size) => { ctx.font = FONTS[size] || FONTS.normal; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = color; ctx.fillText(fmt(t), 200, n(y)); },
-    image: (name, x, y, s) => {
-      const rows = IMAGES[name]; if (!rows) return;
-      s = Math.max(0.25, n(s)); ctx.fillStyle = color;
-      const left = n(x) - 8 * s, top = n(y) - 8 * s;
-      rows.forEach((r, ry) => { for (let rx = 0; rx < 16; rx++) if (r[rx] === '#') ctx.fillRect(Math.round(left + rx * s), Math.round(top + ry * s), Math.ceil(s), Math.ceil(s)); });
+    fillScreen: c => { ctx.fillStyle = PAINT[c] || '#000'; ctx.fillRect(0, 0, 400, 240); },
+    color: c => { color = c; },
+    lineWidth: w => { lineW = Math.max(1, n(w)); },
+    text: (t, x, y, size) => { ctx.font = FONTS[size] || FONTS.normal; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = paint(); ctx.fillText(fmt(t), n(x), n(y)); },
+    textCenter: (t, y, size) => { ctx.font = FONTS[size] || FONTS.normal; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = paint(); ctx.fillText(fmt(t), 200, n(y)); },
+    image: (name, x, y, s, angle) => {
+      const rows = getImage(name); if (!rows) return;
+      s = Math.max(0.25, n(s)); angle = n(angle);
+      ctx.save(); ctx.fillStyle = paint();
+      if (angle) {
+        ctx.translate(n(x), n(y)); ctx.rotate(angle * Math.PI / 180);
+        rows.forEach((r, ry) => { for (let rx = 0; rx < 16; rx++) if (r[rx] === '#') ctx.fillRect((rx - 8) * s - 0.3, (ry - 8) * s - 0.3, s + 0.6, s + 0.6); });
+      } else {
+        const left = n(x) - 8 * s, top = n(y) - 8 * s;
+        rows.forEach((r, ry) => { for (let rx = 0; rx < 16; rx++) if (r[rx] === '#') ctx.fillRect(Math.round(left + rx * s), Math.round(top + ry * s), Math.ceil(s), Math.ceil(s)); });
+      }
+      ctx.restore();
     },
-    rect: (x, y, w, hh, fill) => { if (fill) { ctx.fillStyle = color; ctx.fillRect(n(x), n(y), n(w), n(hh)); } else { ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.strokeRect(n(x) + .5, n(y) + .5, n(w) - 1, n(hh) - 1); } },
-    circle: (x, y, r, fill) => { ctx.beginPath(); ctx.arc(n(x), n(y), Math.max(0, n(r)), 0, Math.PI * 2); if (fill) { ctx.fillStyle = color; ctx.fill(); } else { ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke(); } },
-    line: (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(n(x1), n(y1)); ctx.lineTo(n(x2), n(y2)); ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke(); },
-    sound: s => { const d = SOUND_DEF[s]; if (d) beep(d[0], d[1]); },
-    tone: (f, d) => beep(f, d),
+    rect: (x, y, w, hh, f) => { if (f) { ctx.fillStyle = paint(); ctx.fillRect(n(x), n(y), n(w), n(hh)); } else { ctx.strokeStyle = paint(); ctx.lineWidth = lineW; const o = lineW / 2; ctx.strokeRect(n(x) + o, n(y) + o, n(w) - lineW, n(hh) - lineW); } },
+    circle: (x, y, r, f) => { ctx.beginPath(); ctx.arc(n(x), n(y), Math.max(0, n(r)), 0, Math.PI * 2); stroke(f); },
+    triangle: (x1, y1, x2, y2, x3, y3, f) => { ctx.beginPath(); ctx.moveTo(n(x1), n(y1)); ctx.lineTo(n(x2), n(y2)); ctx.lineTo(n(x3), n(y3)); ctx.closePath(); stroke(f); },
+    line: (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(n(x1), n(y1)); ctx.lineTo(n(x2), n(y2)); stroke(false); },
+    sound: s => { const d = SOUND_DEF[s]; if (d) beep(d[0], d[1], d[2]); },
+    tone: (f, d) => beep('square', f, d),
     isDown: b => input.down.has(b),
+    dpadX: () => (input.down.has('right') ? 1 : 0) - (input.down.has('left') ? 1 : 0),
+    dpadY: () => (input.down.has('down') ? 1 : 0) - (input.down.has('up') ? 1 : 0),
     crankChange: () => frameDelta,
     crankAngle: () => Math.round(input.crank),
     time: () => Math.floor((performance.now() - t0) / 100) / 10,
+    dist: (x1, y1, x2, y2) => Math.hypot(n(x2) - n(x1), n(y2) - n(y1)),
+    near: (x1, y1, r, x2, y2) => Math.hypot(n(x2) - n(x1), n(y2) - n(y1)) < n(r),
+    boxHit: (x1, y1, w1, h1, x2, y2, w2, h2) => n(x1) < n(x2) + n(w2) && n(x2) < n(x1) + n(w1) && n(y1) < n(y2) + n(h2) && n(y2) < n(y1) + n(h1),
+    chance: p => Math.random() * 100 < n(p),
+    pretty: v => String(Math.round(n(v))).replace(/\B(?=(\d{3})+(?!\d))/g, ' '),
+    store: (k, val) => { try { localStorage.setItem(SAVE_PREFIX + k, JSON.stringify(val)); } catch (e) { /* fullt */ } },
+    load: (k, d) => { try { const s = localStorage.getItem(SAVE_PREFIX + k); return s === null ? d : JSON.parse(s); } catch (e) { return d; } },
+    forget: () => { Object.keys(localStorage).filter(k => k.startsWith(SAVE_PREFIX)).forEach(k => localStorage.removeItem(k)); },
+    shake: s => { display.shakeUntil = performance.now() + n(s) * 1000; },
+    invert: on => { display.inverted = !!on; },
+    restart: () => { restartFlag = true; },
   };
+  function stroke(f) { if (f) { ctx.fillStyle = paint(); ctx.fill(); } else { ctx.strokeStyle = paint(); ctx.lineWidth = lineW; ctx.stroke(); } }
   const call = f => { pd.trap = 200000; f(); };
   return {
     pd, h,
@@ -458,10 +750,13 @@ function makeRuntime() {
     tick(ms) {
       frameDelta = input.crankDelta; input.crankDelta = 0;
       for (const [b, f] of h.button) if (input.pressed.has(b)) call(f);
-      input.pressed.clear();
+      for (const [b, f] of h.release) if (input.released.has(b)) call(f);
+      input.pressed.clear(); input.released.clear();
+      for (const [b, f] of h.hold) if (input.down.has(b)) call(f);
       if (frameDelta !== 0) h.crank.forEach(call);
       for (const t of h.timer) { t.acc += ms; if (t.acc >= t.ms) { t.acc -= t.ms; if (t.acc > t.ms) t.acc = 0; call(t.f); } }
       h.frame.forEach(call);
+      if (restartFlag) { restartFlag = false; h.timer.forEach(t => { t.acc = 0; }); h.start.forEach(call); }
     },
   };
 }
@@ -469,17 +764,21 @@ function makeRuntime() {
 function fmt(t) {
   if (typeof t === 'number') return Number.isInteger(t) ? String(t) : String(Math.round(t * 100) / 100);
   if (t === undefined || t === null) return '';
+  if (Array.isArray(t)) return t.map(fmt).join(', ');
   return String(t);
 }
 
 function present() {
   const src = ctx.getImageData(0, 0, 400, 240).data, d = out.data;
+  const on = display.inverted ? OFF : ON, off = display.inverted ? ON : OFF;
   for (let i = 0; i < src.length; i += 4) {
-    const dark = (src[i] + src[i + 1] + src[i + 2]) < 384;
-    const c = dark ? ON : OFF;
+    const c = (src[i] + src[i + 1] + src[i + 2]) < 384 ? on : off;
     d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
   }
-  sctx.putImageData(out, 0, 0);
+  let dx = 0, dy = 0;
+  if (performance.now() < display.shakeUntil) { dx = Math.round(Math.random() * 6 - 3); dy = Math.round(Math.random() * 6 - 3); }
+  if (dx || dy) { sctx.fillStyle = 'rgb(' + off.join(',') + ')'; sctx.fillRect(0, 0, 400, 240); }
+  sctx.putImageData(out, dx, dy);
 }
 
 function setStatus(msg, err) { statusEl.textContent = msg || ''; statusEl.className = err ? 'err' : ''; }
@@ -491,7 +790,8 @@ function generate() {
 
 function startGame(code) {
   currentCode = code;
-  input.pressed.clear(); input.crankDelta = 0;
+  input.pressed.clear(); input.released.clear(); input.crankDelta = 0;
+  display.inverted = false; display.shakeUntil = 0;
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 400, 240);
   game = null;
   const hats = ws.getTopBlocks(false).filter(b => b.type.startsWith('pd_on_') && b.isEnabled());
@@ -522,7 +822,7 @@ requestAnimationFrame(loop);
 
 /* ---------- Kontroller ---------- */
 const press = b => { if (!input.down.has(b)) input.pressed.add(b); input.down.add(b); document.querySelectorAll(`[data-btn="${b}"]`).forEach(e => e.classList.add('down')); };
-const release = b => { input.down.delete(b); document.querySelectorAll(`[data-btn="${b}"]`).forEach(e => e.classList.remove('down')); };
+const release = b => { if (input.down.has(b)) input.released.add(b); input.down.delete(b); document.querySelectorAll(`[data-btn="${b}"]`).forEach(e => e.classList.remove('down')); };
 document.querySelectorAll('[data-btn]').forEach(el => {
   const b = el.dataset.btn;
   el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); press(b); });
@@ -532,7 +832,7 @@ document.querySelectorAll('[data-btn]').forEach(el => {
 const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', a: 'a', A: 'a', ' ': 'a', x: 'a', b: 'b', B: 'b', z: 'b' };
 const typing = e => { const t = e.target; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable || t.tagName === 'SELECT'); };
 window.addEventListener('keydown', e => {
-  if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (typing(e) || e.ctrlKey || e.metaKey || e.altKey || !paintEl.hidden) return;
   const b = KEYS[e.key]; if (!b) return;
   e.preventDefault(); if (!e.repeat) press(b);
 });
@@ -558,13 +858,16 @@ crankEl.addEventListener('wheel', wheel, { passive: false });
 /* ---------- Spara, öppna, exempel ---------- */
 const KEY = 'playdate-block-v1';
 const luaEl = document.getElementById('lua');
+const fullState = () => ({ ...Blockly.serialization.workspaces.save(ws), pdImages: customImages });
 function load(state) {
+  if (state && state.pdImages) customImages = { ...customImages, ...state.pdImages };
   ws.clear();
   try { Blockly.serialization.workspaces.load(state, ws); }
   catch (e) { setStatus('Kunde inte läsa in blocken: ' + e.message, true); }
   ws.setScale(0.8);
   ws.scroll(0, 0);
 }
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(fullState())); } catch (err) { /* fullt */ } }
 function refresh(force) {
   const { js, lua } = generate();
   luaEl.textContent = lua;
@@ -574,10 +877,7 @@ let saveTimer = null;
 ws.addChangeListener(e => {
   if (e.isUiEvent || ws.isDragging()) return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(Blockly.serialization.workspaces.save(ws))); } catch (err) { /* fullt */ }
-    refresh(false);
-  }, 500);
+  saveTimer = setTimeout(() => { persist(); refresh(false); }, 500);
 });
 document.getElementById('run').onclick = () => { if (audio && audio.state === 'suspended') audio.resume(); refresh(true); };
 document.getElementById('examples').onchange = e => {
@@ -586,16 +886,16 @@ document.getElementById('examples').onchange = e => {
   load(EXAMPLES[k]); ws.cleanUp(); refresh(true);
 };
 document.getElementById('new').onclick = () => { if (ws.getAllBlocks(false).length && !confirmReplace()) return; ws.clear(); refresh(true); };
-function confirmReplace() { return window.confirm('Det du har byggt nu försvinner. Spara det som fil först om du vill ha kvar det. Fortsätta?'); }
+function confirmReplace() { return window.confirm('Det du har byggt nu försvinner (dina egna bilder finns kvar). Spara det som fil först om du vill ha kvar det. Fortsätta?'); }
 document.getElementById('save').onclick = () => {
   const name = (window.prompt('Vad ska spelet heta?', 'mitt-spel') || '').trim(); if (!name) return;
-  download(name.replace(/[^\wåäöÅÄÖ\- ]/g, '') + '.json', JSON.stringify(Blockly.serialization.workspaces.save(ws), null, 1), 'application/json');
+  download(name.replace(/[^\wåäöÅÄÖ\- ]/g, '') + '.json', JSON.stringify(fullState(), null, 1), 'application/json');
 };
 const fileEl = document.getElementById('file');
 document.getElementById('open').onclick = () => fileEl.click();
 fileEl.onchange = async () => {
   const f = fileEl.files[0]; fileEl.value = ''; if (!f) return;
-  try { load(JSON.parse(await f.text())); refresh(true); } catch (e) { setStatus('Filen gick inte att öppna: ' + e.message, true); }
+  try { load(JSON.parse(await f.text())); refresh(true); persist(); } catch (e) { setStatus('Filen gick inte att öppna: ' + e.message, true); }
 };
 document.getElementById('copyLua').onclick = async () => {
   try { await navigator.clipboard.writeText(luaEl.textContent); setStatus('Lua-koden är kopierad.'); } catch (e) { setStatus('Kunde inte kopiera.', true); }
@@ -607,6 +907,76 @@ function download(name, text, type) {
   a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+/* ---------- Mina bilder (bildritaren) ---------- */
+const paintEl = document.getElementById('paint'), gridEl = document.getElementById('grid'), listEl = document.getElementById('imgList');
+const editorEl = document.getElementById('editor'), previewBox = document.getElementById('previewBox'), prevCtx = document.getElementById('prev').getContext('2d');
+const baseSel = document.getElementById('baseImg');
+let current = null, paintVal = null;
+const blank = () => Array.from({ length: 16 }, () => '.'.repeat(16));
+for (let i = 0; i < 256; i++) { const d = document.createElement('div'); d.dataset.i = i; gridEl.appendChild(d); }
+baseSel.innerHTML = '<option value="">Kopiera en färdig bild …</option>' + IMAGE_NAMES.map(([l, val]) => `<option value="${val}">${l}</option>`).join('');
+
+function renderPaint() {
+  listEl.innerHTML = '';
+  for (const name of Object.keys(customImages)) {
+    const b = document.createElement('button'); b.textContent = name; if (name === current) b.className = 'sel';
+    b.onclick = () => { current = name; renderPaint(); };
+    listEl.appendChild(b);
+  }
+  const add = document.createElement('button'); add.className = 'add'; add.textContent = '+ Ny bild'; add.onclick = newImage;
+  listEl.appendChild(add);
+  const has = current && customImages[current];
+  editorEl.style.display = previewBox.style.display = has ? '' : 'none';
+  let empty = document.getElementById('emptyMsg');
+  if (!has) {
+    if (!empty) { empty = document.createElement('div'); empty.id = 'emptyMsg'; empty.className = 'empty'; listEl.parentElement.appendChild(empty); }
+    empty.textContent = Object.keys(customImages).length ? 'Välj en bild till vänster.' : 'Du har inga egna bilder än. Tryck på "+ Ny bild".';
+    return;
+  }
+  if (empty) empty.remove();
+  const rows = customImages[current];
+  [...gridEl.children].forEach((d, i) => d.classList.toggle('on', rows[i >> 4][i & 15] === '#'));
+  prevCtx.fillStyle = 'rgb(177,174,167)'; prevCtx.fillRect(0, 0, 64, 64); prevCtx.fillStyle = 'rgb(49,47,40)';
+  rows.forEach((r, y) => { for (let x = 0; x < 16; x++) if (r[x] === '#') prevCtx.fillRect(x * 4, y * 4, 4, 4); });
+}
+function imagesChanged() { persist(); refresh(false); renderPaint(); }
+function newImage() {
+  const name = (window.prompt('Vad ska bilden heta?', '') || '').trim().replace(/[^A-Za-zÅÄÖåäö0-9 _-]/g, '').slice(0, 20);
+  if (!name) return;
+  if (customImages[name]) { window.alert('Det finns redan en bild som heter så.'); return; }
+  customImages[name] = blank(); current = name; imagesChanged();
+}
+function setCell(i, val) {
+  const rows = customImages[current]; const y = i >> 4, x = i & 15;
+  if (rows[y][x] === val) return;
+  rows[y] = rows[y].slice(0, x) + val + rows[y].slice(x + 1);
+  gridEl.children[i].classList.toggle('on', val === '#');
+}
+gridEl.addEventListener('pointerdown', e => {
+  const i = e.target.dataset.i; if (i === undefined || !current) return;
+  e.preventDefault();
+  const rows = customImages[current];
+  paintVal = rows[i >> 4][i & 15] === '#' ? '.' : '#';
+  setCell(Number(i), paintVal);
+});
+window.addEventListener('pointermove', e => {
+  if (paintVal === null) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  if (el && el.parentElement === gridEl) setCell(Number(el.dataset.i), paintVal);
+});
+window.addEventListener('pointerup', () => { if (paintVal !== null) { paintVal = null; imagesChanged(); } });
+document.getElementById('clearImg').onclick = () => { if (current) { customImages[current] = blank(); imagesChanged(); } };
+document.getElementById('invImg').onclick = () => { if (current) { customImages[current] = customImages[current].map(r => r.replace(/./g, c => c === '#' ? '.' : '#')); imagesChanged(); } };
+document.getElementById('flipImg').onclick = () => { if (current) { customImages[current] = customImages[current].map(r => [...r].reverse().join('')); imagesChanged(); } };
+baseSel.onchange = () => { const k = baseSel.value; baseSel.value = ''; if (k && current) { customImages[current] = [...IMAGES[k]]; imagesChanged(); } };
+document.getElementById('delImg').onclick = () => {
+  if (!current || !window.confirm(`Ta bort bilden "${current}"? Block som ritar den slutar visa något.`)) return;
+  delete customImages[current]; current = Object.keys(customImages)[0] || null; imagesChanged();
+};
+document.getElementById('openPaint').onclick = () => { if (!current || !customImages[current]) current = Object.keys(customImages)[0] || null; renderPaint(); paintEl.hidden = false; };
+document.getElementById('closePaint').onclick = () => { paintEl.hidden = true; };
+paintEl.addEventListener('pointerdown', e => { if (e.target === paintEl) paintEl.hidden = true; });
 
 /* ---------- Start ---------- */
 let saved = null;
