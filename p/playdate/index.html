@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFC833">
+<title>Playdate-block</title>
+<style>
+  :root {
+    --bg: #F4F1E8; --panel: #FFFFFF; --text: #2B2A26; --muted: #6B675C; --line: #DDD7C8;
+    --yellow: #FFC833; --yellow-dark: #E0A800; --off: #B1AEA7; --on: #312F28; --accent: #1C7C7A;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--on); color: #fff; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0 12px 0 0; letter-spacing: .5px; }
+  header h1 span { color: var(--yellow); }
+  header .spacer { flex: 1; }
+  button, select, .btn { font: inherit; border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer; background: #4A4840; color: #fff; }
+  button:hover, select:hover { background: #5C5A50; }
+  button.go { background: #2E9B4F; font-weight: 600; }
+  button.go:hover { background: #36B25C; }
+  label.auto { font-size: 13px; color: #ddd; display: flex; align-items: center; gap: 4px; }
+  main { flex: 1; display: flex; min-height: 0; }
+  #blocks { flex: 1; min-width: 0; position: relative; }
+  #side { width: 470px; flex: none; overflow-y: auto; padding: 14px; border-left: 1px solid var(--line); background: var(--bg); }
+  @media (max-width: 900px) { main { flex-direction: column; } #blocks { min-height: 60vh; } #side { width: auto; border-left: 0; border-top: 1px solid var(--line); } }
+
+  /* Playdate-maskinen */
+  .device { background: var(--yellow); border-radius: 26px; padding: 18px 12px 16px; position: relative; width: 442px; margin: 0 auto; box-shadow: inset 0 -4px 0 var(--yellow-dark), 0 6px 18px rgba(0,0,0,.15); user-select: none; -webkit-user-select: none; touch-action: none; }
+  .screen-wrap { background: #222; padding: 8px; border-radius: 10px; }
+  canvas#screen { display: block; width: 400px; height: 240px; image-rendering: pixelated; background: var(--off); }
+  .controls { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; padding: 0 10px; }
+  .dpad { display: grid; grid-template-columns: 38px 38px 38px; grid-template-rows: 38px 38px 38px; }
+  .dpad button, .ab button { background: var(--on); color: var(--off); padding: 0; border-radius: 6px; font-size: 14px; font-weight: 700; touch-action: none; }
+  .dpad button.down, .ab button.down { background: #000; color: #fff; transform: translateY(1px); }
+  .dpad .up { grid-column: 2; grid-row: 1; } .dpad .left { grid-column: 1; grid-row: 2; } .dpad .right { grid-column: 3; grid-row: 2; } .dpad .dn { grid-column: 2; grid-row: 3; }
+  .dpad .mid { grid-column: 2; grid-row: 2; background: var(--on); }
+  .ab { display: flex; gap: 14px; align-items: center; }
+  .ab button { width: 52px; height: 52px; border-radius: 50%; font-size: 18px; }
+  .ab .b { margin-top: 26px; }
+  .crank-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .crank { width: 84px; height: 84px; border-radius: 50%; background: radial-gradient(circle, #F4D27A 0 30%, var(--yellow-dark) 31% 100%); position: relative; cursor: grab; touch-action: none; box-shadow: inset 0 0 0 3px #C99400; }
+  .crank .arm { position: absolute; left: 50%; top: 50%; width: 8px; height: 38px; margin-left: -4px; margin-top: -38px; background: #C99400; border-radius: 4px; transform-origin: 50% 100%; }
+  .crank .knob { position: absolute; left: -6px; top: -12px; width: 20px; height: 20px; border-radius: 50%; background: #FFF4D0; border: 3px solid #C99400; }
+  .crank-label { font-size: 12px; color: #6b5200; }
+  .hint { font-size: 13px; color: var(--muted); margin: 10px 4px 0; }
+  .hint kbd { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 12px; }
+  #status { margin: 10px 4px 0; font-size: 14px; min-height: 20px; }
+  #status.err { color: #B3261E; font-weight: 600; }
+  details { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  details summary { cursor: pointer; font-weight: 600; }
+  details p { font-size: 13px; color: var(--muted); }
+  pre#lua { background: #1E1E1E; color: #D4D4D4; padding: 10px; border-radius: 8px; overflow: auto; max-height: 420px; font-size: 12px; line-height: 1.35; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row button { background: var(--accent); }
+  .help li { margin-bottom: 4px; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Playdate-<span>block</span></h1>
+  <button class="go" id="run" title="Starta om spelet">▶ Starta om</button>
+  <label class="auto"><input type="checkbox" id="autorun" checked> starta om när blocken ändras</label>
+  <span class="spacer"></span>
+  <select id="examples" title="Exempel">
+    <option value="">Exempel …</option>
+    <option value="raknare">Räknare (A-knappen)</option>
+    <option value="vev">Vevbollen</option>
+    <option value="kaka">Kakklickare – början</option>
+  </select>
+  <button id="new">Nytt</button>
+  <button id="save">Spara fil</button>
+  <button id="open">Öppna fil</button>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</header>
+<main>
+  <div id="blocks"></div>
+  <aside id="side">
+    <div class="device">
+      <div class="screen-wrap"><canvas id="screen" width="400" height="240"></canvas></div>
+      <div class="controls">
+        <div class="dpad">
+          <button class="up" data-btn="up" aria-label="Upp">▲</button>
+          <button class="left" data-btn="left" aria-label="Vänster">◀</button>
+          <span class="mid"></span>
+          <button class="right" data-btn="right" aria-label="Höger">▶</button>
+          <button class="dn" data-btn="down" aria-label="Ner">▼</button>
+        </div>
+        <div class="ab">
+          <button class="b" data-btn="b">B</button>
+          <button class="a" data-btn="a">A</button>
+        </div>
+        <div class="crank-wrap">
+          <div class="crank" id="crank" title="Dra runt för att veva"><div class="arm" id="arm"><div class="knob"></div></div></div>
+          <div class="crank-label">vev: <span id="crankDeg">0</span>°</div>
+        </div>
+      </div>
+    </div>
+    <p class="hint">Tangenter: <kbd>←↑→↓</kbd> styrkors, <kbd>A</kbd> eller <kbd>mellanslag</kbd> = A, <kbd>B</kbd> = B. Veva genom att dra i veven eller skrolla med musen över skärmen.</p>
+    <div id="status"></div>
+
+    <details>
+      <summary>Så funkar det</summary>
+      <ul class="help">
+        <li>Allt börjar med ett gult <b>när …</b>-block. Block som inte sitter fast i ett sådant blir gråa och gör ingenting.</li>
+        <li><b>när spelet startar</b> körs en gång. Där sätter man startvärden, till exempel <i>kakor = 0</i>.</li>
+        <li><b>varje bildruta</b> körs 30 gånger i sekunden. Där brukar man rensa skärmen och rita om allt.</li>
+        <li>Skärmen är 400 punkter bred och 240 hög. x = 0 är vänsterkanten, y = 0 är överkanten.</li>
+        <li>Arbetet sparas automatiskt i webbläsaren. Med <b>Spara fil</b> får du en fil du kan öppna igen senare, eller på en annan dator.</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary>Lua-kod för en riktig Playdate</summary>
+      <p>Blocken blir också Lua-kod, som är det språk Playdate använder. Spara den som <code>main.lua</code> i en mapp som heter <code>source</code>, och bygg spelet med <code>pdc</code> från Playdate SDK. Lua-koden är ännu inte provad på en riktig Playdate.</p>
+      <div class="row"><button id="copyLua">Kopiera</button><button id="dlLua">Ladda ner main.lua</button></div>
+      <pre id="lua"></pre>
+    </details>
+  </aside>
+</main>
+
+<script src="vendor/blockly_compressed.js"></script>
+<script src="vendor/blocks_compressed.js"></script>
+<script src="vendor/javascript_compressed.js"></script>
+<script src="vendor/lua_compressed.js"></script>
+<script src="vendor/sv.js"></script>
+<script>
+'use strict';
+const JS = javascript.javascriptGenerator, JSO = javascript.Order;
+const LUA = lua.luaGenerator, LO = lua.Order;
+
+/* ---------- Bilder (16×16, # = svart) ---------- */
+const IMAGES = {
+  kaka: [
+    '.....######.....', '...##......##...', '..#..........#..', '.#..##........#.',
+    '.#..##....##..#.', '#.........##...#', '#..............#', '#.....##.......#',
+    '#.....##....##.#', '#...........##.#', '#..##..........#', '.#.##.....##..#.',
+    '.#........##..#.', '..#..........#..', '...##......##...', '.....######.....'],
+  stjarna: [
+    '.......##.......', '.......##.......', '......####......', '......####......',
+    '.....######.....', '################', '.##############.', '..############..',
+    '...##########...', '....########....', '....########....', '...####..####...',
+    '...###....###...', '..###......###..', '..##........##..', '.#............#.'],
+  hjarta: [
+    '................', '..####....####..', '.######..######.', '################',
+    '################', '################', '################', '.##############.',
+    '..############..', '...##########...', '....########....', '.....######.....',
+    '......####......', '.......##.......', '................', '................'],
+  gubbe: [
+    '......####......', '.....######.....', '.....######.....', '.....######.....',
+    '......####......', '.......##.......', '...##########...', '..#....##....#..',
+    '..#....##....#..', '.......##.......', '.......##.......', '......#..#......',
+    '.....#....#.....', '....#......#....', '...#........#...', '................'],
+  spoke: [
+    '.....######.....', '...##########...', '..############..', '.####..####..##.',
+    '.###....##....#.', '.###..#.##..#.#.', '.####..####..##.', '.##############.',
+    '.##############.', '.###.######.###.', '.####......####.', '.##############.',
+    '.##############.', '.##############.', '.###.###.###.##.', '.#....#...#...#.'],
+};
+const IMAGE_NAMES = [['kaka','kaka'],['stjärna','stjarna'],['hjärta','hjarta'],['gubbe','gubbe'],['spöke','spoke']];
+
+const BUTTONS = [['A','a'],['B','b'],['upp','up'],['ner','down'],['vänster','left'],['höger','right']];
+const LUA_BTN = {a:'pd.kButtonA', b:'pd.kButtonB', up:'pd.kButtonUp', down:'pd.kButtonDown', left:'pd.kButtonLeft', right:'pd.kButtonRight'};
+const SOUNDS = [['pip','pip'],['klick','klick'],['pling','pling'],['bom','bom']];
+const SOUND_DEF = { pip:[880,0.08], klick:[1600,0.03], pling:[1320,0.25], bom:[110,0.25] };
+const SIZES = [['normal','normal'],['liten','small'],['stor','large']];
+const FILL = [['fylld','fill'],['kontur','line']];
+
+/* ---------- Block ---------- */
+const C_EVENT = '#D9A400', C_DRAW = '#5B67C9', C_INPUT = '#2E9BB3', C_SOUND = '#B5469F';
+Blockly.common.defineBlocksWithJsonArray([
+  { type:'pd_on_start', message0:'när spelet startar %1 %2', args0:[{type:'input_dummy'},{type:'input_statement',name:'DO'}], colour:C_EVENT, tooltip:'Körs en gång när spelet startar.' },
+  { type:'pd_on_frame', message0:'varje bildruta %1 %2', args0:[{type:'input_dummy'},{type:'input_statement',name:'DO'}], colour:C_EVENT, tooltip:'Körs 30 gånger i sekunden.' },
+  { type:'pd_on_button', message0:'när %1 trycks %2 %3', args0:[{type:'field_dropdown',name:'BTN',options:BUTTONS},{type:'input_dummy'},{type:'input_statement',name:'DO'}], colour:C_EVENT, tooltip:'Körs när knappen trycks ner.' },
+  { type:'pd_on_crank', message0:'när veven vrids %1 %2', args0:[{type:'input_dummy'},{type:'input_statement',name:'DO'}], colour:C_EVENT, tooltip:'Körs varje bildruta som veven har vridits. Använd "vevens ändring" för att se hur mycket.' },
+  { type:'pd_on_timer', message0:'var %1 sekund %2 %3', args0:[{type:'field_number',name:'SEC',value:1,min:0.1,precision:0.1},{type:'input_dummy'},{type:'input_statement',name:'DO'}], colour:C_EVENT, tooltip:'Körs om och om igen med jämna mellanrum.' },
+
+  { type:'pd_clear', message0:'rensa skärmen', previousStatement:null, nextStatement:null, colour:C_DRAW, tooltip:'Gör hela skärmen vit.' },
+  { type:'pd_color', message0:'rita med %1', args0:[{type:'field_dropdown',name:'C',options:[['svart','black'],['vitt','white']]}], previousStatement:null, nextStatement:null, colour:C_DRAW, tooltip:'Väljer färg för det som ritas efter det här blocket.' },
+  { type:'pd_text', message0:'skriv %1 vid x %2 y %3 storlek %4', args0:[{type:'input_value',name:'TEXT'},{type:'input_value',name:'X',check:'Number'},{type:'input_value',name:'Y',check:'Number'},{type:'field_dropdown',name:'SIZE',options:SIZES}], inputsInline:true, previousStatement:null, nextStatement:null, colour:C_DRAW, tooltip:'Skriver text eller ett tal. x och y är textens övre vänstra hörn.' },
+  { type:'pd_text_center', message0:'skriv %1 i mitten, y %2 storlek %3', args0:[{type:'input_value',name:'TEXT'},{type:'input_value',name:'Y',check:'Number'},{type:'field_dropdown',name:'SIZE',options:SIZES}], inputsInline:true, previousStatement:null, nextStatement:null, colour:C_DRAW, tooltip:'Skriver text mitt på skärmen i sidled.' },
+  { type:'pd_image', message0:'rita %1 med mitten vid x %2 y %3 gånger %4', args0:[{type:'field_dropdown',name:'IMG',options:IMAGE_NAMES},{type:'input_value',name:'X',check:'Number'},{type:'input_value',name:'Y',check:'Number'},{type:'input_value',name:'S',check:'Number'}], inputsInline:true, previousStatement:null, nextStatement:null, colour:C_DRAW, tooltip:'Ritar en bild. "gånger" gör bilden större: 1 = 16 punkter, 4 = 64 punkter.' },
+  { type:'pd_rect', message0:'rita rektangel %1 x %2 y %3 bredd %4 höjd %5', args0:[{type:'field_dropdown',name:'FILL',options:FILL},{type:'input_value',name:'X',check:'Number'},{type:'input_value',name:'Y',check:'Number'},{type:'input_value',name:'W',check:'Number'},{type:'input_value',name:'H',check:'Number'}], inputsInline:true, previousStatement:null, nextStatement:null, colour:C_DRAW, tooltip:'x och y är övre vänstra hörnet.' },
+  { type:'pd_circle', message0:'rita cirkel %1 mitt x %2 y %3 radie %4', args0:[{type:'field_dropdown',name:'FILL',options:FILL},{type:'input_value',name:'X',check:'Number'},{type:'input_value',name:'Y',check:'Number'},{type:'input_value',name:'R',check:'Number'}], inputsInline:true, previousStatement:null, nextStatement:null, colour:C_DRAW },
+  { type:'pd_line', message0:'rita linje från x %1 y %2 till x %3 y %4', args0:[{type:'input_value',name:'X1',check:'Number'},{type:'input_value',name:'Y1',check:'Number'},{type:'input_value',name:'X2',check:'Number'},{type:'input_value',name:'Y2',check:'Number'}], inputsInline:true, previousStatement:null, nextStatement:null, colour:C_DRAW },
+
+  { type:'pd_sound', message0:'spela ljud %1', args0:[{type:'field_dropdown',name:'S',options:SOUNDS}], previousStatement:null, nextStatement:null, colour:C_SOUND },
+  { type:'pd_tone', message0:'spela ton %1 Hz i %2 sekunder', args0:[{type:'input_value',name:'F',check:'Number'},{type:'input_value',name:'D',check:'Number'}], inputsInline:true, previousStatement:null, nextStatement:null, colour:C_SOUND, tooltip:'440 Hz är tonen A. Högre tal ger ljusare ton.' },
+
+  { type:'pd_is_down', message0:'%1 hålls nere', args0:[{type:'field_dropdown',name:'BTN',options:BUTTONS}], output:'Boolean', colour:C_INPUT },
+  { type:'pd_crank_change', message0:'vevens ändring', output:'Number', colour:C_INPUT, tooltip:'Hur många grader veven vridits sedan förra bildrutan. Minus = baklänges.' },
+  { type:'pd_crank_angle', message0:'vevens vinkel', output:'Number', colour:C_INPUT, tooltip:'0–360 grader. 0 = rakt upp.' },
+  { type:'pd_time', message0:'sekunder sedan start', output:'Number', colour:C_INPUT },
+]);
+
+['pd_on_start','pd_on_frame','pd_on_button','pd_on_crank','pd_on_timer'].forEach(t => {
+  const init = Blockly.Blocks[t].init;
+  Blockly.Blocks[t].init = function () { init.call(this); this.hat = 'cap'; };
+});
+
+/* ---------- Kod till simulatorn (JavaScript) ---------- */
+const v = (b, g, name, d) => g.valueToCode(b, name, JSO.NONE) || d;
+JS.INFINITE_LOOP_TRAP = 'if (--pd.trap < 0) throw new Error("En loop verkar aldrig ta slut.");\n';
+const jsHat = (kind, extra) => (b, g) => `pd.on${kind}(${extra ? extra(b) + ', ' : ''}function () {\n${g.statementToCode(b, 'DO')}});\n`;
+Object.assign(JS.forBlock, {
+  pd_on_start: jsHat('Start'), pd_on_frame: jsHat('Frame'), pd_on_crank: jsHat('Crank'),
+  pd_on_button: jsHat('Button', b => `'${b.getFieldValue('BTN')}'`),
+  pd_on_timer: jsHat('Timer', b => Number(b.getFieldValue('SEC'))),
+  pd_clear: () => 'pd.clear();\n',
+  pd_color: b => `pd.color('${b.getFieldValue('C')}');\n`,
+  pd_text: (b, g) => `pd.text(${v(b,g,'TEXT',"''")}, ${v(b,g,'X','0')}, ${v(b,g,'Y','0')}, '${b.getFieldValue('SIZE')}');\n`,
+  pd_text_center: (b, g) => `pd.textCenter(${v(b,g,'TEXT',"''")}, ${v(b,g,'Y','0')}, '${b.getFieldValue('SIZE')}');\n`,
+  pd_image: (b, g) => `pd.image('${b.getFieldValue('IMG')}', ${v(b,g,'X','200')}, ${v(b,g,'Y','120')}, ${v(b,g,'S','1')});\n`,
+  pd_rect: (b, g) => `pd.rect(${v(b,g,'X','0')}, ${v(b,g,'Y','0')}, ${v(b,g,'W','10')}, ${v(b,g,'H','10')}, ${b.getFieldValue('FILL') === 'fill'});\n`,
+  pd_circle: (b, g) => `pd.circle(${v(b,g,'X','200')}, ${v(b,g,'Y','120')}, ${v(b,g,'R','10')}, ${b.getFieldValue('FILL') === 'fill'});\n`,
+  pd_line: (b, g) => `pd.line(${v(b,g,'X1','0')}, ${v(b,g,'Y1','0')}, ${v(b,g,'X2','0')}, ${v(b,g,'Y2','0')});\n`,
+  pd_sound: b => `pd.sound('${b.getFieldValue('S')}');\n`,
+  pd_tone: (b, g) => `pd.tone(${v(b,g,'F','440')}, ${v(b,g,'D','0.2')});\n`,
+  pd_is_down: b => [`pd.isDown('${b.getFieldValue('BTN')}')`, JSO.FUNCTION_CALL],
+  pd_crank_change: () => ['pd.crankChange()', JSO.FUNCTION_CALL],
+  pd_crank_angle: () => ['pd.crankAngle()', JSO.FUNCTION_CALL],
+  pd_time: () => ['pd.time()', JSO.FUNCTION_CALL],
+});
+
+/* ---------- Kod till riktig Playdate (Lua) ---------- */
+const lv = (b, g, name, d) => g.valueToCode(b, name, LO.NONE) || d;
+const luaHat = (list, extra) => (b, g) => {
+  const body = g.statementToCode(b, 'DO');
+  if (list === '__timers') return `table.insert(__timers, { ms = ${Math.round(Number(b.getFieldValue('SEC')) * 1000)}, last = pd.getCurrentTimeMilliseconds(), f = function()\n${body}end })\n`;
+  return `table.insert(${list}, ${extra ? '{ ' + extra(b) + ', function()\n' + body + 'end }' : 'function()\n' + body + 'end'})\n`;
+};
+const useImage = (g, name) => {
+  g.definitions_['img_' + name] = `__imgData.${name} = {\n` + IMAGES[name].map(r => `  "${r}",`).join('\n') + '\n}';
+};
+Object.assign(LUA.forBlock, {
+  pd_on_start: luaHat('__start'), pd_on_frame: luaHat('__frame'), pd_on_crank: luaHat('__crank'),
+  pd_on_button: luaHat('__buttons', b => LUA_BTN[b.getFieldValue('BTN')]),
+  pd_on_timer: luaHat('__timers'),
+  pd_clear: () => 'gfx.clear(gfx.kColorWhite)\n',
+  pd_color: b => b.getFieldValue('C') === 'white'
+    ? 'gfx.setColor(gfx.kColorWhite)\ngfx.setImageDrawMode(gfx.kDrawModeFillWhite)\n'
+    : 'gfx.setColor(gfx.kColorBlack)\ngfx.setImageDrawMode(gfx.kDrawModeCopy)\n',
+  pd_text: (b, g) => `__setFont("${b.getFieldValue('SIZE')}")\ngfx.drawText(tostring(${lv(b,g,'TEXT','""')}), ${lv(b,g,'X','0')}, ${lv(b,g,'Y','0')})\n`,
+  pd_text_center: (b, g) => `__setFont("${b.getFieldValue('SIZE')}")\ngfx.drawTextAligned(tostring(${lv(b,g,'TEXT','""')}), 200, ${lv(b,g,'Y','0')}, kTextAlignment.center)\n`,
+  pd_image: (b, g) => { const n = b.getFieldValue('IMG'); useImage(g, n); return `__drawImage("${n}", ${lv(b,g,'X','200')}, ${lv(b,g,'Y','120')}, ${lv(b,g,'S','1')})\n`; },
+  pd_rect: (b, g) => `gfx.${b.getFieldValue('FILL') === 'fill' ? 'fillRect' : 'drawRect'}(${lv(b,g,'X','0')}, ${lv(b,g,'Y','0')}, ${lv(b,g,'W','10')}, ${lv(b,g,'H','10')})\n`,
+  pd_circle: (b, g) => `gfx.${b.getFieldValue('FILL') === 'fill' ? 'fillCircleAtPoint' : 'drawCircleAtPoint'}(${lv(b,g,'X','200')}, ${lv(b,g,'Y','120')}, ${lv(b,g,'R','10')})\n`,
+  pd_line: (b, g) => `gfx.drawLine(${lv(b,g,'X1','0')}, ${lv(b,g,'Y1','0')}, ${lv(b,g,'X2','0')}, ${lv(b,g,'Y2','0')})\n`,
+  pd_sound: b => { const [f, d] = SOUND_DEF[b.getFieldValue('S')]; return `__synth:playNote(${f}, 0.4, ${d})\n`; },
+  pd_tone: (b, g) => `__synth:playNote(${lv(b,g,'F','440')}, 0.4, ${lv(b,g,'D','0.2')})\n`,
+  pd_is_down: b => [`pd.buttonIsPressed(${LUA_BTN[b.getFieldValue('BTN')]})`, LO.HIGH],
+  pd_crank_change: () => ['__crankChange', LO.ATOMIC],
+  pd_crank_angle: () => ['pd.getCrankPosition()', LO.HIGH],
+  pd_time: () => ['(pd.getCurrentTimeMilliseconds() / 1000)', LO.ATOMIC],
+});
+
+const LUA_HEAD = `-- Skapat med Playdate-block (falkai.org/p/playdate)
+import "CoreLibs/graphics"
+
+local pd <const> = playdate
+local gfx <const> = playdate.graphics
+
+local __start, __frame, __buttons, __crank, __timers = {}, {}, {}, {}, {}
+local __crankChange = 0
+local __synth = pd.sound.synth.new(pd.sound.kWaveSquare)
+
+local __fontPaths = { small = "/System/Fonts/Roobert-11-Medium", large = "/System/Fonts/Roobert-24-Medium" }
+local __fonts = {}
+local function __setFont(size)
+  if size == "normal" then gfx.setFont(gfx.getSystemFont()) return end
+  __fonts[size] = __fonts[size] or gfx.font.new(__fontPaths[size])
+  gfx.setFont(__fonts[size] or gfx.getSystemFont())
+end
+
+local __imgData, __imgs = {}, {}
+local function __drawImage(name, x, y, s)
+  if not __imgs[name] then
+    local rows = __imgData[name]
+    local img = gfx.image.new(16, 16, gfx.kColorClear)
+    gfx.pushContext(img)
+    gfx.setColor(gfx.kColorBlack)
+    for r = 1, #rows do
+      for c = 1, #rows[r] do
+        if rows[r]:sub(c, c) == "#" then gfx.fillRect(c - 1, r - 1, 1, 1) end
+      end
+    end
+    gfx.popContext()
+    __imgs[name] = img
+  end
+  __imgs[name]:drawScaled(x - 8 * s, y - 8 * s, s)
+end
+`;
+const LUA_FOOT = `
+for _, f in ipairs(__start) do f() end
+
+function pd.update()
+  for _, b in ipairs(__buttons) do
+    if pd.buttonJustPressed(b[1]) then b[2]() end
+  end
+  __crankChange = pd.getCrankChange()
+  if __crankChange ~= 0 then
+    for _, f in ipairs(__crank) do f() end
+  end
+  local now = pd.getCurrentTimeMilliseconds()
+  for _, t in ipairs(__timers) do
+    if now - t.last >= t.ms then t.last = now; t.f() end
+  end
+  for _, f in ipairs(__frame) do f() end
+end
+`;
+
+/* ---------- Verktygslådan ---------- */
+const num = n => ({ shadow: { type: 'math_number', fields: { NUM: n } } });
+const txt = t => ({ shadow: { type: 'text', fields: { TEXT: t } } });
+const blk = (type, inputs, fields) => ({ kind: 'block', type, inputs, fields });
+const toolbox = { kind: 'categoryToolbox', contents: [
+  { kind:'category', name:'Händelser', colour:C_EVENT, contents:[
+    blk('pd_on_start'), blk('pd_on_frame'), blk('pd_on_button'), blk('pd_on_crank'), blk('pd_on_timer') ]},
+  { kind:'category', name:'Rita', colour:C_DRAW, contents:[
+    blk('pd_clear'), blk('pd_color'),
+    blk('pd_text', { TEXT: txt('Hej!'), X: num(10), Y: num(10) }),
+    blk('pd_text_center', { TEXT: txt('Hej!'), Y: num(100) }),
+    blk('pd_image', { X: num(200), Y: num(120), S: num(4) }),
+    blk('pd_rect', { X: num(10), Y: num(10), W: num(50), H: num(30) }),
+    blk('pd_circle', { X: num(200), Y: num(120), R: num(20) }),
+    blk('pd_line', { X1: num(0), Y1: num(0), X2: num(400), Y2: num(240) }) ]},
+  { kind:'category', name:'Knappar & vev', colour:C_INPUT, contents:[
+    blk('pd_is_down'), blk('pd_crank_change'), blk('pd_crank_angle'), blk('pd_time') ]},
+  { kind:'category', name:'Ljud', colour:C_SOUND, contents:[
+    blk('pd_sound'), blk('pd_tone', { F: num(440), D: num(0.2) }) ]},
+  { kind:'sep' },
+  { kind:'category', name:'Om och jämför', categorystyle:'logic_category', contents:[
+    blk('controls_if'), { kind:'block', type:'controls_if', extraState:{ hasElse:true } },
+    blk('logic_compare', { A: num(0), B: num(10) }), blk('logic_operation'), blk('logic_negate'), blk('logic_boolean') ]},
+  { kind:'category', name:'Upprepa', categorystyle:'loop_category', contents:[
+    blk('controls_repeat_ext', { TIMES: num(10) }),
+    blk('controls_for', { FROM: num(1), TO: num(10), BY: num(1) }) ]},
+  { kind:'category', name:'Räkna', categorystyle:'math_category', contents:[
+    blk('math_number'), blk('math_arithmetic', { A: num(1), B: num(1) }),
+    blk('math_random_int', { FROM: num(1), TO: num(100) }),
+    blk('math_round', { NUM: num(3.5) }), blk('math_modulo', { DIVIDEND: num(10), DIVISOR: num(3) }) ]},
+  { kind:'category', name:'Text', categorystyle:'text_category', contents:[
+    blk('text'), blk('text_join') ]},
+  { kind:'category', name:'Variabler', categorystyle:'variable_category', custom:'VARIABLE' },
+]};
+
+/* ---------- Arbetsytan ---------- */
+const ws = Blockly.inject('blocks', {
+  toolbox, renderer: 'zelos', trashcan: true, sounds: false, media: 'vendor/media/',
+  zoom: { controls: true, wheel: true, startScale: 0.8, maxScale: 2, minScale: 0.4 },
+  grid: { spacing: 24, length: 2, colour: '#e4dfd2', snap: false },
+  move: { scrollbars: true, drag: true, wheel: false },
+});
+ws.addChangeListener(Blockly.Events.disableOrphans);
+
+/* ---------- Exempel ---------- */
+// Små hjälpare för att skriva block i sparformatet
+const S = (type, fields, inputs, next) => ({ type, fields, inputs, ...(next ? { next: { block: next } } : {}) });
+const chain = list => list.reduceRight((next, b) => (next ? { ...b, next: { block: next } } : b), null);
+const N = n => ({ shadow: { type: 'math_number', fields: { NUM: n } } });
+const T = t => ({ shadow: { type: 'text', fields: { TEXT: t } } });
+const VAR = id => ({ block: { type: 'variables_get', fields: { VAR: { id } } } });
+const withShadow = (shadow, block) => ({ ...shadow, block });
+const hat = (type, x, y, body, fields) => ({ type, x, y, fields, inputs: body ? { DO: { block: chain(body) } } : undefined });
+const setVar = (id, n) => S('variables_set', { VAR: { id } }, { VALUE: { block: { type: 'math_number', fields: { NUM: n } } } });
+const changeVar = (id, n) => S('math_change', { VAR: { id } }, { DELTA: N(n) });
+const join = (a, b) => ({ block: { type: 'text_join', extraState: { itemCount: 2 }, inputs: { ADD0: a, ADD1: b } } });
+const project = (blocks, vars) => ({ blocks: { languageVersion: 0, blocks }, variables: vars.map(([name, id]) => ({ name, id })) });
+
+const EXAMPLES = {
+  raknare: project([
+    hat('pd_on_start', 20, 20, [ setVar('n', 0) ]),
+    hat('pd_on_button', 20, 140, [ changeVar('n', 1), S('pd_sound', { S: 'pip' }) ], { BTN: 'a' }),
+    hat('pd_on_frame', 20, 280, [
+      S('pd_clear'),
+      S('pd_text_center', { SIZE: 'large' }, { TEXT: withShadow(T(''), VAR('n').block), Y: N(100) }),
+      S('pd_text_center', { SIZE: 'small' }, { TEXT: T('Tryck på A!'), Y: N(200) }) ]),
+  ], [['tryck', 'n']]),
+  vev: project([
+    hat('pd_on_start', 20, 20, [ setVar('x', 200) ]),
+    hat('pd_on_crank', 20, 140, [ S('math_change', { VAR: { id: 'x' } }, { DELTA: withShadow(N(1), { type: 'pd_crank_change' }) }) ]),
+    hat('pd_on_frame', 20, 260, [
+      S('pd_clear'),
+      S('pd_circle', { FILL: 'fill' }, { X: withShadow(N(200), VAR('x').block), Y: N(120), R: N(20) }),
+      S('pd_text', { SIZE: 'small' }, { TEXT: T('Veva för att flytta bollen'), X: N(10), Y: N(10) }) ]),
+  ], [['x', 'x']]),
+  kaka: project([
+    hat('pd_on_start', 20, 20, [ setVar('k', 0) ]),
+    hat('pd_on_button', 20, 140, [ changeVar('k', 1), S('pd_sound', { S: 'klick' }) ], { BTN: 'a' }),
+    hat('pd_on_frame', 20, 280, [
+      S('pd_clear'),
+      S('pd_image', { IMG: 'kaka' }, { X: N(200), Y: N(100), S: N(6) }),
+      S('pd_text_center', { SIZE: 'large' }, { TEXT: join(T('Kakor: '), VAR('k')), Y: N(190) }) ]),
+  ], [['kakor', 'k']]),
+};
+
+/* ---------- Simulatorn ---------- */
+const screen = document.getElementById('screen');
+const sctx = screen.getContext('2d');
+const buf = document.createElement('canvas'); buf.width = 400; buf.height = 240;
+const ctx = buf.getContext('2d', { willReadFrequently: true });
+const out = sctx.createImageData(400, 240);
+const OFF = [0xB1, 0xAE, 0xA7], ON = [0x31, 0x2F, 0x28];
+const FONTS = { small: 'bold 12px system-ui, sans-serif', normal: 'bold 18px system-ui, sans-serif', large: 'bold 32px system-ui, sans-serif' };
+const statusEl = document.getElementById('status');
+let audio = null;
+const beep = (freq, dur) => {
+  try {
+    audio = audio || new AudioContext();
+    const o = audio.createOscillator(), gn = audio.createGain();
+    o.type = 'square'; o.frequency.value = Math.max(20, Math.min(10000, Number(freq) || 440));
+    gn.gain.value = 0.08;
+    o.connect(gn).connect(audio.destination);
+    const t = audio.currentTime; o.start(t); o.stop(t + Math.max(0.01, Math.min(5, Number(dur) || 0.1)));
+  } catch (e) { /* inget ljud */ }
+};
+
+const input = { down: new Set(), pressed: new Set(), crank: 0, crankDelta: 0 };
+let game = null;
+
+function makeRuntime() {
+  const h = { start: [], frame: [], button: [], crank: [], timer: [] };
+  let color = '#000', frameDelta = 0;
+  const t0 = performance.now();
+  const n = x => Number(x) || 0;
+  const pd = {
+    trap: 0,
+    onStart: f => h.start.push(f), onFrame: f => h.frame.push(f), onCrank: f => h.crank.push(f),
+    onButton: (b, f) => h.button.push([b, f]),
+    onTimer: (s, f) => h.timer.push({ ms: Math.max(50, s * 1000), acc: 0, f }),
+    clear: () => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 400, 240); },
+    color: c => { color = c === 'white' ? '#fff' : '#000'; },
+    text: (t, x, y, size) => { ctx.font = FONTS[size] || FONTS.normal; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = color; ctx.fillText(fmt(t), n(x), n(y)); },
+    textCenter: (t, y, size) => { ctx.font = FONTS[size] || FONTS.normal; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = color; ctx.fillText(fmt(t), 200, n(y)); },
+    image: (name, x, y, s) => {
+      const rows = IMAGES[name]; if (!rows) return;
+      s = Math.max(0.25, n(s)); ctx.fillStyle = color;
+      const left = n(x) - 8 * s, top = n(y) - 8 * s;
+      rows.forEach((r, ry) => { for (let rx = 0; rx < 16; rx++) if (r[rx] === '#') ctx.fillRect(Math.round(left + rx * s), Math.round(top + ry * s), Math.ceil(s), Math.ceil(s)); });
+    },
+    rect: (x, y, w, hh, fill) => { if (fill) { ctx.fillStyle = color; ctx.fillRect(n(x), n(y), n(w), n(hh)); } else { ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.strokeRect(n(x) + .5, n(y) + .5, n(w) - 1, n(hh) - 1); } },
+    circle: (x, y, r, fill) => { ctx.beginPath(); ctx.arc(n(x), n(y), Math.max(0, n(r)), 0, Math.PI * 2); if (fill) { ctx.fillStyle = color; ctx.fill(); } else { ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke(); } },
+    line: (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(n(x1), n(y1)); ctx.lineTo(n(x2), n(y2)); ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke(); },
+    sound: s => { const d = SOUND_DEF[s]; if (d) beep(d[0], d[1]); },
+    tone: (f, d) => beep(f, d),
+    isDown: b => input.down.has(b),
+    crankChange: () => frameDelta,
+    crankAngle: () => Math.round(input.crank),
+    time: () => Math.floor((performance.now() - t0) / 100) / 10,
+  };
+  const call = f => { pd.trap = 200000; f(); };
+  return {
+    pd, h,
+    start() { h.start.forEach(call); },
+    tick(ms) {
+      frameDelta = input.crankDelta; input.crankDelta = 0;
+      for (const [b, f] of h.button) if (input.pressed.has(b)) call(f);
+      input.pressed.clear();
+      if (frameDelta !== 0) h.crank.forEach(call);
+      for (const t of h.timer) { t.acc += ms; if (t.acc >= t.ms) { t.acc -= t.ms; if (t.acc > t.ms) t.acc = 0; call(t.f); } }
+      h.frame.forEach(call);
+    },
+  };
+}
+
+function fmt(t) {
+  if (typeof t === 'number') return Number.isInteger(t) ? String(t) : String(Math.round(t * 100) / 100);
+  if (t === undefined || t === null) return '';
+  return String(t);
+}
+
+function present() {
+  const src = ctx.getImageData(0, 0, 400, 240).data, d = out.data;
+  for (let i = 0; i < src.length; i += 4) {
+    const dark = (src[i] + src[i + 1] + src[i + 2]) < 384;
+    const c = dark ? ON : OFF;
+    d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+  }
+  sctx.putImageData(out, 0, 0);
+}
+
+function setStatus(msg, err) { statusEl.textContent = msg || ''; statusEl.className = err ? 'err' : ''; }
+
+let currentCode = '';
+function generate() {
+  return { js: JS.workspaceToCode(ws), lua: LUA_HEAD + '\n' + LUA.workspaceToCode(ws).trim() + '\n' + LUA_FOOT };
+}
+
+function startGame(code) {
+  currentCode = code;
+  input.pressed.clear(); input.crankDelta = 0;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 400, 240);
+  game = null;
+  const hats = ws.getTopBlocks(false).filter(b => b.type.startsWith('pd_on_') && b.isEnabled());
+  if (!hats.length) { present(); setStatus('Dra in ett gult "när …"-block från Händelser för att börja.'); return; }
+  try {
+    const rt = makeRuntime();
+    new Function('pd', code)(rt.pd);
+    rt.start();
+    game = rt;
+    setStatus('Spelet är igång.');
+  } catch (e) { setStatus('Något gick fel: ' + e.message, true); }
+  present();
+}
+
+let last = 0, acc = 0;
+const STEP = 1000 / 30;
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (!last) last = now;
+  acc += Math.min(250, now - last); last = now;
+  if (acc < STEP) return;
+  acc %= STEP;
+  if (!game) return;
+  try { game.tick(STEP); } catch (e) { game = null; setStatus('Något gick fel: ' + e.message, true); }
+  present();
+}
+requestAnimationFrame(loop);
+
+/* ---------- Kontroller ---------- */
+const press = b => { if (!input.down.has(b)) input.pressed.add(b); input.down.add(b); document.querySelectorAll(`[data-btn="${b}"]`).forEach(e => e.classList.add('down')); };
+const release = b => { input.down.delete(b); document.querySelectorAll(`[data-btn="${b}"]`).forEach(e => e.classList.remove('down')); };
+document.querySelectorAll('[data-btn]').forEach(el => {
+  const b = el.dataset.btn;
+  el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); press(b); });
+  el.addEventListener('pointerup', () => release(b));
+  el.addEventListener('pointercancel', () => release(b));
+});
+const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', a: 'a', A: 'a', ' ': 'a', x: 'a', b: 'b', B: 'b', z: 'b' };
+const typing = e => { const t = e.target; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable || t.tagName === 'SELECT'); };
+window.addEventListener('keydown', e => {
+  if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+  const b = KEYS[e.key]; if (!b) return;
+  e.preventDefault(); if (!e.repeat) press(b);
+});
+window.addEventListener('keyup', e => { const b = KEYS[e.key]; if (b) release(b); });
+window.addEventListener('blur', () => [...input.down].forEach(release));
+
+const crankEl = document.getElementById('crank'), armEl = document.getElementById('arm'), degEl = document.getElementById('crankDeg');
+const turn = d => { input.crank = ((input.crank + d) % 360 + 360) % 360; input.crankDelta += d; armEl.style.transform = `rotate(${input.crank}deg)`; degEl.textContent = Math.round(input.crank); };
+let dragAngle = null;
+const angleAt = e => { const r = crankEl.getBoundingClientRect(); return Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * 180 / Math.PI; };
+crankEl.addEventListener('pointerdown', e => { e.preventDefault(); crankEl.setPointerCapture(e.pointerId); dragAngle = angleAt(e); });
+crankEl.addEventListener('pointermove', e => {
+  if (dragAngle === null) return;
+  const a = angleAt(e); let d = a - dragAngle; if (d > 180) d -= 360; if (d < -180) d += 360;
+  dragAngle = a; turn(d);
+});
+const endDrag = () => { dragAngle = null; };
+crankEl.addEventListener('pointerup', endDrag); crankEl.addEventListener('pointercancel', endDrag);
+const wheel = e => { e.preventDefault(); turn(Math.max(-30, Math.min(30, e.deltaY / 4))); };
+screen.addEventListener('wheel', wheel, { passive: false });
+crankEl.addEventListener('wheel', wheel, { passive: false });
+
+/* ---------- Spara, öppna, exempel ---------- */
+const KEY = 'playdate-block-v1';
+const luaEl = document.getElementById('lua');
+function load(state) {
+  ws.clear();
+  try { Blockly.serialization.workspaces.load(state, ws); }
+  catch (e) { setStatus('Kunde inte läsa in blocken: ' + e.message, true); }
+  ws.setScale(0.8);
+  ws.scroll(0, 0);
+}
+function refresh(force) {
+  const { js, lua } = generate();
+  luaEl.textContent = lua;
+  if (force || (document.getElementById('autorun').checked && js !== currentCode)) startGame(js);
+}
+let saveTimer = null;
+ws.addChangeListener(e => {
+  if (e.isUiEvent || ws.isDragging()) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(KEY, JSON.stringify(Blockly.serialization.workspaces.save(ws))); } catch (err) { /* fullt */ }
+    refresh(false);
+  }, 500);
+});
+document.getElementById('run').onclick = () => { if (audio && audio.state === 'suspended') audio.resume(); refresh(true); };
+document.getElementById('examples').onchange = e => {
+  const k = e.target.value; e.target.value = ''; if (!k) return;
+  if (ws.getAllBlocks(false).length && !confirmReplace()) return;
+  load(EXAMPLES[k]); ws.cleanUp(); refresh(true);
+};
+document.getElementById('new').onclick = () => { if (ws.getAllBlocks(false).length && !confirmReplace()) return; ws.clear(); refresh(true); };
+function confirmReplace() { return window.confirm('Det du har byggt nu försvinner. Spara det som fil först om du vill ha kvar det. Fortsätta?'); }
+document.getElementById('save').onclick = () => {
+  const name = (window.prompt('Vad ska spelet heta?', 'mitt-spel') || '').trim(); if (!name) return;
+  download(name.replace(/[^\wåäöÅÄÖ\- ]/g, '') + '.json', JSON.stringify(Blockly.serialization.workspaces.save(ws), null, 1), 'application/json');
+};
+const fileEl = document.getElementById('file');
+document.getElementById('open').onclick = () => fileEl.click();
+fileEl.onchange = async () => {
+  const f = fileEl.files[0]; fileEl.value = ''; if (!f) return;
+  try { load(JSON.parse(await f.text())); refresh(true); } catch (e) { setStatus('Filen gick inte att öppna: ' + e.message, true); }
+};
+document.getElementById('copyLua').onclick = async () => {
+  try { await navigator.clipboard.writeText(luaEl.textContent); setStatus('Lua-koden är kopierad.'); } catch (e) { setStatus('Kunde inte kopiera.', true); }
+};
+document.getElementById('dlLua').onclick = () => download('main.lua', luaEl.textContent, 'text/plain');
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- Start ---------- */
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
+if (saved && saved.blocks) load(saved); else { load(EXAMPLES.raknare); ws.cleanUp(); }
+refresh(true);
+</script>
+</body>
+</html>
