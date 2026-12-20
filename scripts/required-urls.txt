@@ -67,6 +67,7 @@
 /p/alta/
 /p/speltid/
 /p/foton/
+/p/playdate/
 /p/bastad-f6/
 /p/bastad-forskola/
 /p/eslov/
