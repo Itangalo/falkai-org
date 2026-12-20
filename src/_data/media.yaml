@@ -79,6 +79,10 @@ featured:
 archive:
   - year: 2026
     items:
+      - type: Debatt
+        date: December 2026
+        title: 'Studio 3: För eller emot AI'
+        link: https://youtu.be/3JSVj-PZSxo
       - type: Radio
         date: December 2026
         title: 'P4 Väst: Om AI för julbestyr'
