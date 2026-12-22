@@ -95,3 +95,4 @@
 /footer.js
 /404.html
 /p/huset/
+/p/julkalender/
