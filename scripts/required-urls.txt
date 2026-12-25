@@ -96,3 +96,4 @@
 /404.html
 /p/huset/
 /p/julkalender/
+/p/kattspelet/
