@@ -97,3 +97,4 @@
 /p/huset/
 /p/julkalender/
 /p/kattspelet/
+/p/akta-halet/

@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Akta hålet!</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Ett spel där en gerbil rullar i en boll genom labyrinter.">
+<meta name="theme-color" content="#ffe3c2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#ffe3c2;font-family:ui-rounded,"Nunito","Trebuchet MS",sans-serif;color:#5a3a2e;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#spel{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#topp{display:flex;gap:8px;justify-content:center;align-items:center;padding:8px;flex:none}
+#yta{flex:1;min-height:0;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+button{font:inherit;font-weight:800;color:inherit;border:0;border-radius:20px;background:#fff;box-shadow:0 4px 0 #e2b48c;padding:0 16px;min-height:52px;font-size:18px}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #e2b48c}
+#tips{text-align:center;font-weight:700;font-size:17px;padding:4px 12px 12px;flex:none;min-height:40px}
+.ruta{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:20px;background:#ffe3c2}
+.ruta[hidden]{display:none}
+#vinst{background:#ffe3c2e8}
+h1{font-size:clamp(38px,10vw,64px);margin:0;color:#d9603b}
+p{font-size:21px;margin:0;font-weight:700}
+.val{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px;width:min(100%,680px)}
+.val button{padding:8px;font-size:16px;border-radius:24px;border:4px solid transparent}
+.val button.vald{border-color:#5dbb7b}
+.val button:disabled{opacity:.6;color:inherit}
+.val button:disabled canvas{filter:brightness(0) opacity(.3)}
+.val canvas,#nybild{position:static;width:100%;height:auto;aspect-ratio:1;display:block;pointer-events:none}
+#omslag{position:static;flex:none;width:min(100%,600px);height:auto;aspect-ratio:2;border-radius:32px;border:6px solid #fff;box-shadow:0 6px 0 #e2b48c;pointer-events:none}
+#nybild{width:170px;margin:auto}
+#banor{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:10px;width:min(100%,680px)}
+#banor button{padding:0;min-height:58px}
+#banor button.klar{background:#bfe8c5}
+#banor button:disabled{opacity:.45;color:inherit}
+.rull{justify-content:flex-start;overflow-y:auto;touch-action:pan-y;padding-top:calc(24px + env(safe-area-inset-top))}
+.rad{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center}
+.stor{background:#5dbb7b;color:#fff;box-shadow:0 4px 0 #3e9159;font-size:24px;min-height:64px;padding:0 32px}
+</style>
+</head>
+<body>
+<div id="spel">
+  <div id="topp"><button id="hem">Meny</button><b id="nr"></b><button id="rakt">Håll så här</button><button id="ljud" aria-label="Ljud">🔊</button></div>
+  <div id="yta"><canvas id="c"></canvas></div>
+  <div id="tips"></div>
+</div>
+<div id="start" class="ruta rull">
+  <canvas id="omslag" width="1200" height="600" role="img" aria-label="En gerbil rullar i en boll mot en stjärna"></canvas>
+  <h1>Akta hålet!</h1>
+  <div class="rad"><button class="stor" id="spela"></button><button id="visabanor" style="min-height:64px">Alla nivåer</button></div>
+  <p>Vem ska rulla?</p>
+  <div class="val" id="val"></div>
+</div>
+<div id="nivaer" class="ruta rull" hidden>
+  <div class="rad"><button id="tillbaka">Tillbaka</button><p>Välj nivå</p></div>
+  <div id="banor"></div>
+</div>
+<div id="vinst" class="ruta" hidden>
+  <h1 id="vrubrik"></h1>
+  <p id="resultat"></p>
+  <div id="ny" hidden><canvas id="nybild" width="300" height="300"></canvas><p id="nytext"></p></div>
+  <button class="stor" id="nasta">Nästa nivå</button>
+  <div class="rad"><button id="nyval">Rulla med den nya!</button><button id="igen">Spela igen</button><button id="byt">Meny</button></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+
+// ---------- Nivåerna ----------
+// Banorna slumpas fram, men samma nivå blir alltid likadan. Ändra inte ordningen på slumpen, då byts alla banor ut.
+const ANTAL=100,R=.24,HR=.23,T=.07; // kulans radie, hålets radie, halva väggen
+let KOL,RAD,HAL,vaggar,start,mal,vag,niva=1;
+function slump(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function byggNiva(n,ligg){
+  const sl=slump(n*7919+13),steg4=[[1,0],[0,1],[-1,0],[0,-1]];
+  const K=n<3?3:4+Math.min(3,Math.floor((n-1)/8)),A=Math.round(K*1.4),ant=K*A;
+  const opp=Array.from({length:ant},()=>[0,0,0,0]); // öppningar: höger, ner, vänster, upp
+  const inne=(x,y)=>x>=0&&y>=0&&x<K&&y<A;
+  const oppna=(x,y,d)=>{const [a,b]=steg4[d];opp[y*K+x][d]=1;opp[(y+b)*K+x+a][(d+2)%4]=1;};
+  const sedd=new Set([0]),hog=[[0,0]];
+  while(hog.length){
+    const [x,y]=hog[hog.length-1];
+    const kan=[0,1,2,3].filter(d=>{const a=x+steg4[d][0],b=y+steg4[d][1];return inne(a,b)&&!sedd.has(b*K+a);});
+    if(!kan.length){hog.pop();continue;}
+    const d=kan[Math.floor(sl()*kan.length)],a=x+steg4[d][0],b=y+steg4[d][1];
+    oppna(x,y,d);sedd.add(b*K+a);hog.push([a,b]);
+  }
+  if(n%3===0&&n>3)for(let i=0;i<K;i++){ // var tredje nivå har fler vägar att välja på
+    const x=Math.floor(sl()*(K-1)),y=Math.floor(sl()*(A-1));oppna(x,y,sl()<.5?0:1);
+  }
+  const fran={0:-1},ko=[0];let sist=0;
+  for(let i=0;i<ko.length;i++){
+    const c=ko[i];sist=c;
+    for(let d=0;d<4;d++)if(opp[c][d]){const m=c+steg4[d][0]+steg4[d][1]*K;if(!(m in fran)){fran[m]=c;ko.push(m);}}
+  }
+  const mitt=c=>[c%K+.5,Math.floor(c/K)+.5],ande=[],horn=[];
+  for(let c=1;c<ant;c++){
+    if(c===sist)continue;
+    const o=opp[c],[x,y]=mitt(c),sum=o[0]+o[1]+o[2]+o[3];
+    if(sum===1)ande.push([x,y]);
+    else if(sum===2&&o[0]!==o[2])horn.push([x+(o[0]?-.2:.2),y+(o[1]?-.2:.2),c]); // hålet ligger i hörnet, så det går att smita förbi
+  }
+  const blanda=l=>{for(let i=l.length-1;i>0;i--){const j=Math.floor(sl()*(i+1));[l[i],l[j]]=[l[j],l[i]];}return l;};
+  blanda(ande);blanda(horn);
+  const hal=[...ande.slice(0,n===1?0:1+Math.floor((n-2)*.4)),...horn.slice(0,n<4?0:Math.min(12,1+Math.floor((n-4)*.22)))];
+  const vagg=[];
+  for(let y=0;y<=A;y++)for(let x=0;x<K;x++)if(y===0||y===A||!opp[y*K+x][3])vagg.push([x-T,y-T,x+1+T,y+T]);
+  for(let y=0;y<A;y++)for(let x=0;x<=K;x++)if(x===0||x===K||!opp[y*K+x][2])vagg.push([x-T,y-T,x+T,y+1+T]);
+  const v=[];
+  for(let c=sist;c!==-1;c=fran[c]){const h=hal.find(q=>q[2]===c),[x,y]=mitt(c);v.unshift(h?[x-(h[0]-x)*.85,y-(h[1]-y)*.85]:[x,y]);}
+  const byt=q=>ligg?[q[1],q[0]]:[q[0],q[1]];
+  niva=n;KOL=ligg?A:K;RAD=ligg?K:A;start=byt([.5,.5]);mal=byt(mitt(sist));HAL=hal.map(byt);vag=v.map(byt);
+  vaggar=ligg?vagg.map(q=>[q[1],q[0],q[3],q[2]]):vagg;
+}
+// Var tionde nivå byter banan färg: ram, golv, golvruta, vägg, väggens kant, bakgrund
+const FARGER=[
+  ['#c98a5b','#fff3dc','#fbe8c8','#f3ab78','#d9824f','#ffe3c2'],
+  ['#5f9e55','#eef9d8','#dcf0bd','#8fcf74','#5fa04c','#d5f0c4'],
+  ['#4b93b8','#fff6d6','#fdebb0','#62c3dd','#3695b3','#c5ecf6'],
+  ['#b0669a','#fff0f7','#fbdcea','#f29ac2','#cb6a9a','#fbd3e6'],
+  ['#7fa8c9','#f8fcff','#e3f1fb','#b5d9f0','#7fb0d3','#dcecf8'],
+  ['#7a5bb0','#f3ecff','#e3d5fb','#b394e6','#8763c4','#dccbf7']];
+const farg=()=>FARGER[Math.floor((niva-1)/10)%FARGER.length];
+
+// ---------- Vännerna ----------
+// niva = nivån man ska ha klarat för att få den
+const VANNER=[
+  {id:'gerbil',namn:'Gerbil',niva:0,f:'#d99a5b',m:'#c5854a',h:'#e3a768',ora:'rund',svans:'smal'},
+  {id:'garn',namn:'Garnnystan',niva:0,garn:['#e0568b','#b93a6c','#f78db4']},
+  {id:'katt',namn:'Katt',niva:3,f:'#8d929e',m:'#6d727f',h:'#9ea3af',ora:'spets',svans:'smal',rand:1},
+  {id:'badboll',namn:'Badboll',niva:6,boll:1},
+  {id:'kanin',namn:'Kanin',niva:10,f:'#f6efe9',m:'#e6dbd2',h:'#fffaf6',ora:'lang',svans:'boll'},
+  {id:'hund',namn:'Hund',niva:15,f:'#b87a48',m:'#f3e2cc',h:'#c98c58',ora:'hang',svans:'smal'},
+  {id:'regnbage',namn:'Regnbåge',niva:20,garn:['#7a6be0','#ff6b6b','#ffd23f','#4fd08a','#53b7ff']},
+  {id:'panda',namn:'Panda',niva:25,f:'#fbfbfb',m:'#fbfbfb',h:'#fff',ora:'rund',orf:'#333',tass:'#333',svans:'boll',lapp:1},
+  {id:'rav',namn:'Räv',niva:30,f:'#ec7b35',m:'#d8651f',h:'#f28a45',ora:'spets',svans:'yvig'},
+  {id:'groda',namn:'Groda',niva:40,f:'#69bd4e',m:'#53a33a',h:'#79cc5d',ora:'ogon',tass:'#53a33a'},
+  {id:'enhorning',namn:'Enhörning',niva:50,f:'#fff',m:'#ffb3dc',h:'#fff',ora:'spets',svans:'yvig',sf:'#c79bff',tipp:'#ffb3dc',horn:1},
+  {id:'guld',namn:'Guldkula',niva:70,guld:1},
+  {id:'drake',namn:'Drake',niva:100,f:'#35b8a0',m:'#ffd23f',h:'#48ccb3',ora:'spets',orf:'#ffd23f',svans:'yvig',sf:'#35b8a0',tipp:'#ffd23f',vingar:1}];
+const van=id=>VANNER.find(v=>v.id===id);
+let spar={klarad:0,sort:'gerbil',ljud:true};
+try{spar={...spar,...JSON.parse(localStorage.getItem('kullabyrint-1'))};}catch(e){}
+function spara(){try{localStorage.setItem('kullabyrint-1',JSON.stringify(spar));}catch(e){}}
+
+// ---------- Läget ----------
+let sort=van(spar.sort)?spar.sort:'gerbil',lage='meny',tid=0,fall=0,fallT=0;
+let k={x:0,y:0,vx:0,vy:0},trad=[],klocka=0,vinkel=0;
+let M=[1,0,0,0,1,0,0,0,1]; // hur kulan är vriden
+const styr={x:0,y:0};
+
+function nyKula(){k={x:start[0],y:start[1],vx:0,vy:0};trad=[[k.x,k.y]];lage='spel';}
+function borja(n){byggNiva(n,innerWidth>innerHeight);tid=0;fall=0;nyKula();$('nivaer').hidden=$('start').hidden=$('vinst').hidden=true;$('nr').textContent='Nivå '+n;tips();document.body.style.background=farg()[5];storlek();}
+
+function rulla(dx,dy){ // vrid kulan runt axeln som ligger tvärs mot rörelsen
+  const d=Math.hypot(dx,dy);if(d<1e-7)return;
+  const a=d/R,c=Math.cos(a),s=Math.sin(a),ux=-dy/d,uy=dx/d,q=1-c;
+  const r=[c+ux*ux*q,ux*uy*q,uy*s, ux*uy*q,c+uy*uy*q,-ux*s, -uy*s,ux*s,c],n=[];
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++)n.push(r[i*3]*M[j]+r[i*3+1]*M[3+j]+r[i*3+2]*M[6+j]);
+  M=n;
+}
+function steg(dt){
+  klocka+=dt;
+  if(lage==='faller'){
+    fallT+=dt;
+    if(fallT>.9)nyKula();
+    return;
+  }
+  if(lage!=='spel')return;
+  tid+=dt;
+  const n=4,h=dt/n;
+  for(let i=0;i<n;i++){
+    k.vx+=styr.x*7*h;k.vy+=styr.y*7*h;
+    const br=Math.exp(-1.1*h);k.vx*=br;k.vy*=br;
+    const f=Math.hypot(k.vx,k.vy);if(f>4){k.vx*=4/f;k.vy*=4/f;}
+    const x0=k.x,y0=k.y;
+    k.x+=k.vx*h;k.y+=k.vy*h;
+    for(const v of vaggar){
+      const px=Math.max(v[0],Math.min(k.x,v[2])),py=Math.max(v[1],Math.min(k.y,v[3]));
+      let nx=k.x-px,ny=k.y-py;const d=Math.hypot(nx,ny);
+      if(d>=R||d===0)continue;
+      nx/=d;ny/=d;k.x=px+nx*R;k.y=py+ny*R;
+      const vn=k.vx*nx+k.vy*ny;
+      if(vn<0){const st=vn<-.5?1.3:1;k.vx-=st*vn*nx;k.vy-=st*vn*ny;}
+    }
+    rulla(k.x-x0,k.y-y0);
+    for(const o of HAL)if(Math.hypot(k.x-o[0],k.y-o[1])<HR){
+      lage='faller';fallT=0;fall++;k.hx=o[0];k.hy=o[1];
+      spela([[520,0],[430,.12],[350,.24]]);return;
+    }
+    if(Math.hypot(k.x-mal[0],k.y-mal[1])<.25){vinn();return;}
+  }
+  if(Math.hypot(k.vx,k.vy)>.15)vinkel=Math.atan2(k.vy,k.vx);
+  const s=trad[trad.length-1];
+  if(Math.hypot(k.x-s[0],k.y-s[1])>.08)trad.push([k.x,k.y]);
+}
+function vinn(){
+  lage='vinst';
+  const ny=niva>spar.klarad?VANNER.find(v=>v.niva===niva):null;
+  spar.klarad=Math.max(spar.klarad,niva);spara();
+  $('vrubrik').textContent=niva===ANTAL?'Du klarade ALLA nivåer!':'Du klarade nivå '+niva+'!';
+  $('nasta').hidden=niva===ANTAL;$('ny').hidden=$('nyval').hidden=!ny;
+  if(ny){$('nytext').textContent='Du fick en ny vän: '+ny.namn+'!';portratt($('nybild'),ny.id);$('nyval').onclick=()=>{valj(ny.id);noll=lut;borja(Math.min(ANTAL,niva+1));};}
+  spela([[523,0],[659,.13],[784,.26],[1047,.42]]);
+  const s=Math.round(tid);
+  $('resultat').textContent='Det tog '+(s>=60?Math.floor(s/60)+' min och ':'')+s%60+' sekunder. '+
+    (fall===0?'Du trillade inte i ett enda hål!':fall===1?'Du trillade i ett hål.':'Du trillade i hål '+fall+' gånger.');
+  setTimeout(()=>{if(lage==='vinst')$('vinst').hidden=false},900);
+}
+
+// ---------- Ljud ----------
+let ac,ljud=spar.ljud;
+function spela(toner){
+  if(!ljud||!ac)return;
+  for(const [f,t] of toner){
+    const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;
+    o.frequency.value=f;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(.12,n+.02);
+    g.gain.exponentialRampToValueAtTime(.001,n+.35);
+    o.connect(g).connect(ac.destination);o.start(n);o.stop(n+.4);
+  }
+}
+
+// ---------- Styrning ----------
+let lut=null,noll=null,finger=null;const tang={};
+addEventListener('deviceorientation',e=>{
+  if(e.beta===null||e.gamma===null)return;
+  const g=Math.PI/180,b=e.beta*g,c=e.gamma*g,dx=Math.cos(b)*Math.sin(c),dy=Math.sin(b);
+  const a=((screen.orientation&&screen.orientation.angle)??window.orientation??0)*g;
+  const forsta=!lut;
+  lut=[dx*Math.cos(a)+dy*Math.sin(a),-dx*Math.sin(a)+dy*Math.cos(a)];
+  if(!noll)noll=lut;
+  if(forsta)tips();
+});
+function lasStyr(){
+  let x=0,y=0;
+  if(finger){x=finger.dx/70;y=finger.dy/70;}
+  else if(tang.ArrowLeft||tang.ArrowRight||tang.ArrowUp||tang.ArrowDown){
+    x=(tang.ArrowRight?.6:0)-(tang.ArrowLeft?.6:0);y=(tang.ArrowDown?.6:0)-(tang.ArrowUp?.6:0);
+  }else if(lut&&noll){x=(lut[0]-noll[0])*2.4;y=(lut[1]-noll[1])*2.4;}
+  const l=Math.hypot(x,y);
+  if(l<.03)x=y=0;else if(l>1){x/=l;y/=l;}
+  styr.x=x;styr.y=y;
+}
+function tips(){$('tips').textContent=niva===2?'Akta dig för hålet! Trillar du i får du börja om.':niva===1?(lut?'Luta skärmen och följ pilarna till stjärnan!':'Dra med fingret och följ pilarna till stjärnan!'):lut?'Luta skärmen så rullar kulan!':'Dra med fingret åt det håll kulan ska rulla!';}
+const c=$('c'),g=c.getContext('2d');
+c.addEventListener('pointerdown',e=>{if(finger)return;finger={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};c.setPointerCapture(e.pointerId);});
+c.addEventListener('pointermove',e=>{if(finger&&finger.id===e.pointerId){finger.dx=e.clientX-finger.x;finger.dy=e.clientY-finger.y;}});
+for(const t of['pointerup','pointercancel'])c.addEventListener(t,e=>{if(finger&&finger.id===e.pointerId)finger=null;});
+addEventListener('keydown',e=>{if(e.key.startsWith('Arrow')){tang[e.key]=true;e.preventDefault();}});
+addEventListener('keyup',e=>{tang[e.key]=false;});
+addEventListener('blur',()=>{finger=null;for(const t in tang)tang[t]=false;});
+
+let vaken=null;
+async function hallVaken(){try{vaken=await navigator.wakeLock.request('screen');}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&lage!=='meny')hallVaken();});
+async function forbered(){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();}catch(e){}
+  try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission();}catch(e){}
+  // Lås skärmen på surfplatta och telefon så att den inte vrider sig när man lutar
+  if(matchMedia('(pointer:coarse)').matches){
+    try{await document.documentElement.requestFullscreen();await screen.orientation.lock(innerWidth>innerHeight?'landscape-primary':'portrait-primary');}catch(e){}
+  }
+  hallVaken();
+}
+function valj(id){sort=spar.sort=id;spara();}
+function portratt(cv,id){const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,300,300);const m=M;M=[.8,.36,.48,0,.8,-.6,-.6,.48,.64];ritaKula(g,150,150,130,id,-.5,0);M=m;}
+function omslag(){ // bilden på startsidan
+  const g=$('omslag').getContext('2d'),m=M;M=[.8,.36,.48,0,.8,-.6,-.6,.48,.64];
+  const gr=g.createLinearGradient(0,0,1200,600);gr.addColorStop(0,'#fff3dc');gr.addColorStop(1,'#ffd9a8');g.fillStyle=gr;g.fillRect(0,0,1200,600);
+  g.save();g.translate(600,300);g.rotate(-.12);g.translate(-600,-300);
+  g.fillStyle='#f6c98f38';for(let y=-1;y<6;y++)for(let x=-1;x<9;x++)if((x+y)%2)g.fillRect(x*150,y*150,150,150);
+  const vagg=[[-100,75,430,34],[296,-60,34,169],[-100,480,330,34],[196,390,34,124],[870,-80,34,210],[870,96,190,34],[800,490,500,34],[800,490,34,200]];
+  g.fillStyle='#0000001f';g.beginPath();for(const [x,y,w,h] of vagg)g.roundRect(x+10,y+20,w,h,15);g.fill();
+  for(const [f,i,n] of[['#d9824f',0,0],['#f3ab78',5,9]]){g.fillStyle=f;g.beginPath();for(const [x,y,w,h] of vagg)g.roundRect(x+i,y+i,w-2*i,h-2*i-n,11);g.fill();}
+  for(const [x,y,r] of[[425,75,56],[700,535,60]]){g.fillStyle='#d9b48c';oval(g,x,y,r+10,r+10);const h=g.createRadialGradient(x,y+20,5,x,y,r);h.addColorStop(0,'#53392f');h.addColorStop(1,'#2e1d18');g.fillStyle=h;oval(g,x,y,r,r);}
+  g.restore();
+  g.lineCap='round';g.strokeStyle='#e0568b';g.lineWidth=11;g.beginPath();g.moveTo(-20,350);g.bezierCurveTo(90,230,240,250,200,330);g.stroke();
+  g.strokeStyle='#ffffffd0';g.lineWidth=13;for(const [x,y,l] of[[330,235,75],[300,310,90],[345,385,70]]){g.beginPath();g.moveTo(x,y);g.lineTo(x+l,y-l*.12);g.stroke();}
+  for(const [x,y,r,id,v] of[[190,345,82,'garn',0],[1040,440,92,'katt',-2.8],[590,300,188,'gerbil',-.12]]){g.fillStyle='#0000002a';oval(g,x+14,y+26,r,r*.97);ritaKula(g,x,y,r,id,v,0);}
+  g.fillStyle='#ffc83d';g.strokeStyle='#e39a1c';g.lineWidth=10;g.lineJoin='round';
+  g.save();g.translate(1010,215);g.rotate(.15);g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?44:94;g.lineTo(Math.cos(a)*r,Math.sin(a)*r);}g.closePath();g.stroke();g.fill();g.restore();
+  M=m;
+}
+function meny(){
+  lage='meny';$('vinst').hidden=$('nivaer').hidden=true;$('start').hidden=false;
+  $('spela').textContent='Spela nivå '+Math.min(ANTAL,spar.klarad+1);
+  $('val').replaceChildren(...VANNER.map(v=>{
+    const k=document.createElement('button'),cv=document.createElement('canvas');cv.width=cv.height=300;
+    const last=v.niva>spar.klarad;k.disabled=last;k.className=v.id===sort?'vald':'';
+    k.append(cv,last?'Klara nivå '+v.niva:v.namn);portratt(cv,v.id);
+    k.onclick=()=>{valj(v.id);for(const a of $('val').children)a.className=a===k?'vald':'';};
+    return k;
+  }));
+}
+async function starta(n){await forbered();noll=lut;borja(n);}
+$('spela').onclick=()=>starta(Math.min(ANTAL,spar.klarad+1));
+$('visabanor').onclick=()=>{
+  $('start').hidden=true;$('nivaer').hidden=false;
+  $('banor').replaceChildren(...Array.from({length:ANTAL},(_,i)=>{
+    const k=document.createElement('button');k.textContent=i+1;k.disabled=i>spar.klarad;k.className=i<spar.klarad?'klar':'';k.onclick=()=>starta(i+1);return k;
+  }));
+};
+$('nasta').onclick=()=>{noll=lut;borja(niva+1);};
+$('igen').onclick=()=>{noll=lut;borja(niva);};
+$('hem').onclick=$('byt').onclick=$('tillbaka').onclick=meny;
+$('rakt').onclick=()=>{noll=lut;};
+$('ljud').onclick=()=>{ljud=spar.ljud=!ljud;spara();$('ljud').textContent=ljud?'🔊':'🔇';};
+
+// ---------- Rita ----------
+let S=50,OX=0,OY=0,bild=null;
+function cirkel(g,x,y,r){g.beginPath();g.arc(x,y,r,0,7);}
+function storlek(){
+  const d=Math.min(devicePixelRatio||1,2),w=$('yta').clientWidth,h=$('yta').clientHeight;
+  if(!w||!h||!KOL)return;
+  const F=farg();
+  c.width=w*d;c.height=h*d;
+  S=Math.min(c.width/(KOL+.5),c.height/(RAD+.5));OX=(c.width-KOL*S)/2;OY=(c.height-RAD*S)/2;
+  bild=document.createElement('canvas');bild.width=c.width;bild.height=c.height;
+  const b=bild.getContext('2d');b.translate(OX,OY);b.scale(S,S);
+  b.fillStyle=F[0];b.beginPath();b.roundRect(-.2,-.2,KOL+.4,RAD+.4,.25);b.fill();
+  b.fillStyle=F[1];b.fillRect(0,0,KOL,RAD);
+  b.fillStyle=F[2];for(let y=0;y<RAD;y++)for(let x=0;x<KOL;x++)if((x+y)%2)b.fillRect(x,y,1,1);
+  b.fillStyle='#ffd0c2';cirkel(b,start[0],start[1],.36);b.fill();
+  b.fillStyle='#bfe8c5';cirkel(b,mal[0],mal[1],.38);b.fill();
+  for(const [x,y] of HAL){
+    b.fillStyle='#d9b48c';cirkel(b,x,y,HR+.045);b.fill();
+    const t=b.createRadialGradient(x,y+.08,.02,x,y,HR);t.addColorStop(0,'#53392f');t.addColorStop(1,'#2e1d18');
+    b.fillStyle=t;cirkel(b,x,y,HR);b.fill();
+  }
+  if(niva===1){ // övningsbanan har pilar som visar vägen
+    b.strokeStyle='#5dbb7b';b.lineWidth=.07;b.lineCap=b.lineJoin='round';
+    for(let i=0;i<vag.length-1;i++){
+      const [x,y]=vag[i],[u,v]=vag[i+1];
+      b.save();b.translate((x+u)/2,(y+v)/2);b.rotate(Math.atan2(v-y,u-x));
+      b.beginPath();b.moveTo(-.15,0);b.lineTo(.15,0);b.moveTo(.04,-.11);b.lineTo(.15,0);b.lineTo(.04,.11);b.stroke();b.restore();
+    }
+  }
+  b.save();b.beginPath();b.rect(0,0,KOL,RAD);b.clip();b.fillStyle='#0000001c';b.beginPath();for(const v of vaggar)b.rect(v[0]+.03,v[1]+.07,v[2]-v[0],v[3]-v[1]);b.fill();b.restore();
+  b.fillStyle=F[4];for(const v of vaggar){b.beginPath();b.roundRect(v[0],v[1],v[2]-v[0],v[3]-v[1],T);b.fill();}
+  b.fillStyle=F[3];for(const v of vaggar){b.beginPath();b.roundRect(v[0]+.025,v[1]+.02,v[2]-v[0]-.05,v[3]-v[1]-.065,.03);b.fill();}
+}
+addEventListener('resize',storlek);
+
+function ring(g,ax,ay,az,h){ // en ring på kulans yta, bara sidan som syns
+  const A=[M[0]*ax+M[1]*ay+M[2]*az,M[3]*ax+M[4]*ay+M[5]*az,M[6]*ax+M[7]*ay+M[8]*az];
+  let u=Math.abs(A[2])<.9?[-A[1],A[0],0]:[0,-A[2],A[1]];const l=Math.hypot(...u);u=u.map(v=>v/l);
+  const w=[A[1]*u[2]-A[2]*u[1],A[2]*u[0]-A[0]*u[2],A[0]*u[1]-A[1]*u[0]],r=Math.sqrt(1-h*h);
+  let ner=false;g.beginPath();
+  for(let i=0;i<=32;i++){
+    const t=i/32*Math.PI*2,co=Math.cos(t)*r,s=Math.sin(t)*r,p=j=>A[j]*h+u[j]*co+w[j]*s;
+    if(p(2)<0){ner=false;continue;}
+    ner?g.lineTo(p(0),p(1)):g.moveTo(p(0),p(1));ner=true;
+  }
+  g.stroke();
+}
+const oval=(g,x,y,a,b,v=0)=>{g.beginPath();g.ellipse(x,y,a,b,v,0,7);g.fill();};
+function djur(g,v,fart,d){ // sedd uppifrån, nosen åt höger
+  const s=Math.sin(klocka*22)*Math.min(1,fart),rosa='#f4b9a7';
+  g.save();g.rotate(v);g.lineCap='round';
+  if(d.svans==='smal'){g.strokeStyle=d.m==='#f3e2cc'?d.f:d.m;g.lineWidth=.08;g.beginPath();g.moveTo(-.45,0);g.quadraticCurveTo(-.7,.12*s+.1,-.86,.05);g.stroke();}
+  if(d.svans==='boll'){g.fillStyle='#fff';oval(g,-.58,0,.12,.12);}
+  if(d.svans==='yvig'){g.fillStyle=d.sf||d.f;oval(g,-.64,.05*s,.22,.13,.15*s);g.fillStyle=d.tipp||'#fff';oval(g,-.79,.07*s,.08,.08);}
+  if(d.vingar){g.fillStyle='#ffd23f';for(const t of[-1,1]){g.beginPath();g.moveTo(.05,.2*t);g.lineTo(-.15,(.72+.06*s)*t);g.lineTo(-.28,.5*t);g.lineTo(-.48,.55*t);g.lineTo(-.35,.2*t);g.fill();}}
+  g.fillStyle=d.tass||rosa;
+  for(const [x,y,t] of[[.2,.3,1],[.2,-.3,-1],[-.32,.32,-1],[-.32,-.32,1]])oval(g,x+.1*s*t,y,.12,.08);
+  g.fillStyle=d.f;oval(g,-.14,0,.42,.31);
+  g.fillStyle=d.m;
+  if(d.rand)for(const x of[-.38,-.22,-.06])oval(g,x,0,.04,.22);else oval(g,-.2,0,.3,.1);
+  if(d.lapp){g.fillStyle='#333';oval(g,.06,0,.1,.3);}
+  for(const t of[-1,1]){
+    const of=d.orf||d.f;
+    if(d.ora==='rund'){g.fillStyle=of;oval(g,.2,.22*t,.12,.12);g.fillStyle=d.orf||rosa;oval(g,.21,.22*t,.07,.07);}
+    if(d.ora==='spets')for(const [f,q] of[[of,1],[rosa,.55]]){g.fillStyle=f;g.beginPath();g.moveTo(.36,.12*t);g.lineTo(.25-.13*q,(.2+.17*q)*t);g.lineTo(.18,.08*t);g.fill();}
+    if(d.ora==='lang'){g.fillStyle=d.h;g.strokeStyle='#d9cbc0';g.lineWidth=.02;g.beginPath();g.ellipse(.02,.17*t,.28,.09,-.2*t,0,7);g.fill();g.stroke();g.fillStyle=rosa;oval(g,.02,.17*t,.2,.045,-.2*t);}
+  }
+  g.fillStyle=d.h;oval(g,.36,0,.27,.22);
+  if(d.ora==='hang'){g.fillStyle='#8a5630';for(const t of[-1,1])oval(g,.27,.22*t,.16,.075,.2*t);}
+  if(d.lapp){g.fillStyle='#333';for(const y of[-.13,.13])oval(g,.42,y,.09,.07);}
+  if(d.ora==='ogon'){g.fillStyle='#fff';for(const y of[-.17,.17])oval(g,.42,y,.1,.1);}
+  const oy=d.ora==='ogon'?.17:.13;
+  g.fillStyle='#2b1a14';for(const t of[-1,1])oval(g,.43,oy*t,.05,.05);
+  g.fillStyle='#fff';for(const t of[-1,1])oval(g,.445,oy*t-.015,.018,.018);
+  if(d.ora!=='ogon'){g.fillStyle=d.ora==='hang'||d.lapp?'#333':'#ef8f8a';oval(g,.62,0,.045,.045);}
+  if(d.horn){g.fillStyle='#ffc83d';g.beginPath();g.moveTo(.42,-.06);g.lineTo(.82,0);g.lineTo(.42,.06);g.fill();}
+  g.restore();
+}
+function ritaKula(g,x,y,r,id,v,fart){
+  const d=van(id);
+  g.save();g.translate(x,y);g.scale(r,r);
+  if(d.garn){
+    g.fillStyle=d.garn[0];oval(g,0,0,1,1);
+    g.save();cirkel(g,0,0,1);g.clip();g.lineWidth=.07;const n=d.garn.length-1;
+    [[1,0,0],[0,1,0],[0,0,1],[.577,.577,.577]].forEach((a,i)=>{
+      for(let h=-.55;h<=.56;h+=.22){g.strokeStyle=d.garn[1+i%n];ring(g,...a,h);}
+    });
+    g.restore();
+    g.fillStyle='#ffffff40';oval(g,-.4,-.48,.24,.13,-.8);
+  }else if(d.boll||d.guld){
+    g.fillStyle=d.guld?'#ffc83d':'#fff';oval(g,0,0,1,1);
+    g.save();cirkel(g,0,0,1);g.clip();
+    if(d.boll){
+      g.lineWidth=.17;const far=['#ff5d5d','#fff','#ffd23f','#fff','#3fa9f5','#fff'];
+      for(let i=0;i<13;i++){g.strokeStyle=far[i%6];ring(g,.36,.48,.8,-.96+i*.16);}
+    }else{
+      g.lineWidth=.06;g.strokeStyle='#fff0a8';for(const h of[-.5,0,.5])ring(g,.36,.48,.8,h);
+      g.strokeStyle='#d9921a';ring(g,.8,-.6,0,.3);ring(g,.8,-.6,0,-.3);
+    }
+    g.restore();
+    g.strokeStyle='#0000002a';g.lineWidth=.06;cirkel(g,0,0,.97);g.stroke();
+    g.fillStyle='#ffffffa0';oval(g,-.4,-.48,.24,.13,-.8);
+  }else{
+    g.fillStyle='#cdeeff99';oval(g,0,0,1,1);
+    djur(g,v,fart,d);
+    g.strokeStyle='#ffffffb0';g.lineWidth=.05;
+    ring(g,1,0,0,0);ring(g,0,1,0,0);
+    g.strokeStyle='#4aa3d0';g.lineWidth=.08;cirkel(g,0,0,.96);g.stroke();
+    g.fillStyle='#ffffffb0';oval(g,-.42,-.5,.2,.1,-.8);
+  }
+  g.restore();
+}
+function rita(){
+  if(!bild||lage==='meny')return;
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.drawImage(bild,0,0);
+  g.translate(OX,OY);g.scale(S,S);
+  g.save();g.translate(mal[0],mal[1]);const p=1+.08*Math.sin(klocka*4);g.scale(p,p);
+  g.fillStyle='#ffc83d';g.strokeStyle='#e39a1c';g.lineWidth=.03;g.lineJoin='round';g.beginPath();
+  for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?.13:.28;g.lineTo(Math.cos(a)*r,Math.sin(a)*r);}
+  g.closePath();g.fill();g.stroke();g.restore();
+  if(van(sort).garn&&trad.length){
+    g.strokeStyle=van(sort).garn[0]+'a0';g.lineWidth=.045;g.lineCap=g.lineJoin='round';g.beginPath();
+    for(const q of trad)g.lineTo(q[0],q[1]);g.lineTo(k.x,k.y);g.stroke();
+  }
+  if(lage==='faller'){
+    const t=Math.min(1,fallT/.5);
+    if(t<1){g.globalAlpha=1-t*.6;ritaKula(g,k.x+(k.hx-k.x)*t,k.y+(k.hy-k.y)*t,R*(1-t*.8),sort,vinkel+t*5,1);g.globalAlpha=1;}
+  }else if(lage!=='meny'){
+    g.fillStyle='#00000026';g.beginPath();g.ellipse(k.x+.04,k.y+.08,R,R*.95,0,0,7);g.fill();
+    ritaKula(g,k.x,k.y,R,sort,vinkel,Math.hypot(k.vx,k.vy));
+  }
+}
+let forra=0;
+function varv(t){
+  const dt=Math.min(.04,(t-forra)/1000||0);forra=t;
+  lasStyr();steg(dt);rita();requestAnimationFrame(varv);
+}
+$('ljud').textContent=ljud?'🔊':'🔇';
+omslag();meny();requestAnimationFrame(varv);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
