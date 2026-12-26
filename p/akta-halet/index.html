@@ -14,10 +14,22 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#ffe3c2;font-family:ui-rounded,"Nunito","Trebuchet MS",sans-serif;color:#5a3a2e;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 #spel{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 #topp{display:flex;gap:8px;justify-content:center;align-items:center;padding:8px;flex:none}
-#yta{flex:1;min-height:0;position:relative}
+#yta{min-height:0;position:relative}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 button{font:inherit;font-weight:800;color:inherit;border:0;border-radius:20px;background:#fff;box-shadow:0 4px 0 #e2b48c;padding:0 16px;min-height:52px;font-size:18px}
 button:active{transform:translateY(3px);box-shadow:0 1px 0 #e2b48c}
+#mitt{flex:1;min-height:0;display:grid;grid-template:"y y" 1fr "v h" auto / 1fr 1fr}
+#yta{grid-area:y;min-width:0}
+.pilar{display:none;gap:10px;padding:8px 10px;align-items:center;justify-content:center;touch-action:none}
+.knappar .pilar{display:flex}
+#pv{grid-area:v;justify-content:flex-start}#ph{grid-area:h;justify-content:flex-end}
+.ligg #mitt{grid-template:"v y h" 1fr / auto 1fr auto}
+.ligg #pv{flex-direction:column;justify-content:center}
+.pilar button{width:clamp(66px,17vmin,96px);height:clamp(66px,17vmin,96px);padding:0;border-radius:26px;background:#5dbb7b;box-shadow:0 5px 0 #3e9159;touch-action:none;display:grid;place-items:center}
+.pilar button.nere{transform:translateY(4px);box-shadow:0 1px 0 #3e9159;background:#4aa968}
+.pilar svg{width:50%;fill:#fff;stroke:#fff;stroke-width:3;stroke-linejoin:round;pointer-events:none}
+.knappar #rakt{display:none}
+@media(max-width:480px){#topp{gap:6px;flex-wrap:wrap}#topp button{padding:0 11px;font-size:16px}}
 #tips{text-align:center;font-weight:700;font-size:17px;padding:4px 12px 12px;flex:none;min-height:40px}
 .ruta{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:20px;background:#ffe3c2}
 .ruta[hidden]{display:none}
@@ -43,9 +55,20 @@ p{font-size:21px;margin:0;font-weight:700}
 </head>
 <body>
 <div id="spel">
-  <div id="topp"><button id="hem">Meny</button><b id="nr"></b><button id="rakt">Håll så här</button><button id="ljud" aria-label="Ljud">🔊</button></div>
-  <div id="yta"><canvas id="c"></canvas></div>
+  <div id="topp"><button id="hem">Meny</button><b id="nr"></b><button id="rakt">Håll så här</button><button id="satt"></button><button id="ljud" aria-label="Ljud">🔊</button></div>
+  <div id="mitt">
+    <div id="yta"><canvas id="c"></canvas></div>
+    <div class="pilar" id="pv"><button data-r="upp" aria-label="Upp"><svg viewBox="0 0 24 24" style="transform:rotate(0deg)"><path d="M12 5 21 18H3z"/></svg></button><button data-r="ner" aria-label="Ner"><svg viewBox="0 0 24 24" style="transform:rotate(180deg)"><path d="M12 5 21 18H3z"/></svg></button></div>
+    <div class="pilar" id="ph"><button data-r="vanster" aria-label="Vänster"><svg viewBox="0 0 24 24" style="transform:rotate(-90deg)"><path d="M12 5 21 18H3z"/></svg></button><button data-r="hoger" aria-label="Höger"><svg viewBox="0 0 24 24" style="transform:rotate(90deg)"><path d="M12 5 21 18H3z"/></svg></button></div>
+  </div>
   <div id="tips"></div>
+<div id="vinst" class="ruta" hidden>
+  <h1 id="vrubrik"></h1>
+  <p id="resultat"></p>
+  <div id="ny" hidden><canvas id="nybild" width="300" height="300"></canvas><p id="nytext"></p></div>
+  <button class="stor" id="nasta">Nästa nivå</button>
+  <div class="rad"><button id="nyval">Rulla med den nya!</button><button id="igen">Spela igen</button><button id="byt">Meny</button></div>
+</div>
 </div>
 <div id="start" class="ruta rull">
   <canvas id="omslag" width="1200" height="600" role="img" aria-label="En gerbil rullar i en boll mot en stjärna"></canvas>
@@ -57,13 +80,6 @@ p{font-size:21px;margin:0;font-weight:700}
 <div id="nivaer" class="ruta rull" hidden>
   <div class="rad"><button id="tillbaka">Tillbaka</button><p>Välj nivå</p></div>
   <div id="banor"></div>
-</div>
-<div id="vinst" class="ruta" hidden>
-  <h1 id="vrubrik"></h1>
-  <p id="resultat"></p>
-  <div id="ny" hidden><canvas id="nybild" width="300" height="300"></canvas><p id="nytext"></p></div>
-  <button class="stor" id="nasta">Nästa nivå</button>
-  <div class="rad"><button id="nyval">Rulla med den nya!</button><button id="igen">Spela igen</button><button id="byt">Meny</button></div>
 </div>
 <script>
 'use strict';
@@ -142,7 +158,7 @@ const VANNER=[
   {id:'guld',namn:'Guldkula',niva:70,guld:1},
   {id:'drake',namn:'Drake',niva:100,f:'#35b8a0',m:'#ffd23f',h:'#48ccb3',ora:'spets',orf:'#ffd23f',svans:'yvig',sf:'#35b8a0',tipp:'#ffd23f',vingar:1}];
 const van=id=>VANNER.find(v=>v.id===id);
-let spar={klarad:0,sort:'gerbil',ljud:true};
+let spar={klarad:0,sort:'gerbil',ljud:true,styr:'knappar'};
 try{spar={...spar,...JSON.parse(localStorage.getItem('kullabyrint-1'))};}catch(e){}
 function spara(){try{localStorage.setItem('kullabyrint-1',JSON.stringify(spar));}catch(e){}}
 
@@ -150,10 +166,10 @@ function spara(){try{localStorage.setItem('kullabyrint-1',JSON.stringify(spar));
 let sort=van(spar.sort)?spar.sort:'gerbil',lage='meny',tid=0,fall=0,fallT=0;
 let k={x:0,y:0,vx:0,vy:0},trad=[],klocka=0,vinkel=0;
 let M=[1,0,0,0,1,0,0,0,1]; // hur kulan är vriden
-const styr={x:0,y:0};
+const styr={x:0,y:0};let broms=1.1; // hur mycket kulan bromsas av sig själv
 
 function nyKula(){k={x:start[0],y:start[1],vx:0,vy:0};trad=[[k.x,k.y]];lage='spel';}
-function borja(n){byggNiva(n,innerWidth>innerHeight);tid=0;fall=0;nyKula();$('nivaer').hidden=$('start').hidden=$('vinst').hidden=true;$('nr').textContent='Nivå '+n;tips();document.body.style.background=farg()[5];storlek();}
+function borja(n){byggNiva(n,$('spel').clientWidth>$('spel').clientHeight);tid=0;fall=0;nyKula();$('nivaer').hidden=$('start').hidden=$('vinst').hidden=true;$('nr').textContent='Nivå '+n;tips();document.body.style.background=farg()[5];storlek();}
 
 function rulla(dx,dy){ // vrid kulan runt axeln som ligger tvärs mot rörelsen
   const d=Math.hypot(dx,dy);if(d<1e-7)return;
@@ -174,7 +190,7 @@ function steg(dt){
   const n=4,h=dt/n;
   for(let i=0;i<n;i++){
     k.vx+=styr.x*7*h;k.vy+=styr.y*7*h;
-    const br=Math.exp(-1.1*h);k.vx*=br;k.vy*=br;
+    const br=Math.exp(-broms*h);k.vx*=br;k.vy*=br;
     const f=Math.hypot(k.vx,k.vy);if(f>4){k.vx*=4/f;k.vy*=4/f;}
     const x0=k.x,y0=k.y;
     k.x+=k.vx*h;k.y+=k.vy*h;
@@ -228,14 +244,51 @@ let lut=null,noll=null,finger=null;const tang={};
 addEventListener('deviceorientation',e=>{
   if(e.beta===null||e.gamma===null)return;
   const g=Math.PI/180,b=e.beta*g,c=e.gamma*g,dx=Math.cos(b)*Math.sin(c),dy=Math.sin(b);
-  const a=((screen.orientation&&screen.orientation.angle)??window.orientation??0)*g;
+  const a=grund*g; // räkna alltid från hur skärmen var vriden när man började
   const forsta=!lut;
   lut=[dx*Math.cos(a)+dy*Math.sin(a),-dx*Math.sin(a)+dy*Math.cos(a)];
   if(!noll)noll=lut;
   if(forsta)tips();
 });
-function lasStyr(){
+// Skärmen ska ligga still när man lutar. Om plattan ändå vrider bilden vrids spelet tillbaka lika mycket.
+let grund=0;
+function skarmvinkel(){return (screen.orientation&&screen.orientation.angle)??window.orientation??0;}
+function snett(){return spar.styr==='knappar'?0:((skarmvinkel()-grund)%360+360)%360;}
+function vrid(){
+  const v=lage==='meny'?0:snett(),e=$('spel').style;
+  if(!v)e.cssText='';
+  else{
+    const w=v%180?innerHeight:innerWidth,h=v%180?innerWidth:innerHeight;
+    e.cssText=`inset:auto;width:${w}px;height:${h}px;left:${(innerWidth-w)/2}px;top:${(innerHeight-h)/2}px;transform:rotate(${-v}deg)`;
+  }
+  $('spel').classList.toggle('ligg',$('spel').clientWidth>$('spel').clientHeight);
+  storlek();
+}
+function nyGrund(){grund=skarmvinkel();noll=null;finger=null;vrid();} // noll sätts av nästa avläsning
+if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',vrid);
+async function las(){try{await screen.orientation.lock(screen.orientation.type);}catch(e){}}
+// Knapparna. Farten kommer mjukt, och kulan bromsar när man släpper.
+const tryck=new Map(),mjuk={x:0,y:0}; // tryck: finger -> riktning
+function visaTryck(){const v=[...tryck.values()];for(const k of document.querySelectorAll('[data-r]'))k.classList.toggle('nere',v.includes(k.dataset.r));}
+function slappAlla(){tryck.clear();mjuk.x=mjuk.y=0;visaTryck();}
+for(const p of document.querySelectorAll('.pilar')){
+  const under=e=>{const t=document.elementFromPoint(e.clientX,e.clientY),k=t&&t.closest('[data-r]');return k?k.dataset.r:null;};
+  p.addEventListener('pointerdown',e=>{const r=under(e);if(r){tryck.set(e.pointerId,r);visaTryck();}e.preventDefault();});
+  p.addEventListener('pointermove',e=>{if(tryck.has(e.pointerId)){tryck.set(e.pointerId,under(e));visaTryck();}}); // tummen får glida mellan knapparna
+  p.addEventListener('contextmenu',e=>e.preventDefault());
+}
+for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(tryck.delete(e.pointerId))visaTryck();});
+function lasKnappar(dt){
+  const v=[...tryck.values()],har=r=>v.includes(r)?1:0;
+  let x=har('hoger')-har('vanster'),y=har('ner')-har('upp');const l=Math.hypot(x,y)||1;
+  const a=1-Math.exp(-dt*7);mjuk.x+=(x/l*.5-mjuk.x)*a;mjuk.y+=(y/l*.5-mjuk.y)*a;
+  if(!x&&!y)mjuk.x=mjuk.y=0;
+  styr.x=mjuk.x;styr.y=mjuk.y;broms=x||y?2:4;
+}
+function lasStyr(dt=.016){
   let x=0,y=0;
+  broms=1.1;
+  if(spar.styr==='knappar'&&!finger&&!Object.values(tang).some(Boolean)){lasKnappar(dt);return;}
   if(finger){x=finger.dx/70;y=finger.dy/70;}
   else if(tang.ArrowLeft||tang.ArrowRight||tang.ArrowUp||tang.ArrowDown){
     x=(tang.ArrowRight?.6:0)-(tang.ArrowLeft?.6:0);y=(tang.ArrowDown?.6:0)-(tang.ArrowUp?.6:0);
@@ -244,14 +297,17 @@ function lasStyr(){
   if(l<.03)x=y=0;else if(l>1){x/=l;y/=l;}
   styr.x=x;styr.y=y;
 }
-function tips(){$('tips').textContent=niva===2?'Akta dig för hålet! Trillar du i får du börja om.':niva===1?(lut?'Luta skärmen och följ pilarna till stjärnan!':'Dra med fingret och följ pilarna till stjärnan!'):lut?'Luta skärmen så rullar kulan!':'Dra med fingret åt det håll kulan ska rulla!';}
+function tips(){
+  const kn=spar.styr==='knappar';
+  $('spel').classList.toggle('knappar',kn);$('satt').textContent=kn?'Luta':'Knappar';
+  $('tips').textContent=niva===2?'Akta dig för hålet! Trillar du i får du börja om.':niva===1?(kn?'Tryck på knapparna och följ pilarna till stjärnan!':lut?'Luta skärmen och följ pilarna till stjärnan!':'Dra med fingret och följ pilarna till stjärnan!'):kn?'Styr med knapparna!':lut?'Luta skärmen så rullar kulan!':'Dra med fingret åt det håll kulan ska rulla!';}
 const c=$('c'),g=c.getContext('2d');
 c.addEventListener('pointerdown',e=>{if(finger)return;finger={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};c.setPointerCapture(e.pointerId);});
-c.addEventListener('pointermove',e=>{if(finger&&finger.id===e.pointerId){finger.dx=e.clientX-finger.x;finger.dy=e.clientY-finger.y;}});
+c.addEventListener('pointermove',e=>{if(finger&&finger.id===e.pointerId){const v=snett()*Math.PI/180,x=e.clientX-finger.x,y=e.clientY-finger.y;finger.dx=x*Math.cos(v)-y*Math.sin(v);finger.dy=x*Math.sin(v)+y*Math.cos(v);}});
 for(const t of['pointerup','pointercancel'])c.addEventListener(t,e=>{if(finger&&finger.id===e.pointerId)finger=null;});
 addEventListener('keydown',e=>{if(e.key.startsWith('Arrow')){tang[e.key]=true;e.preventDefault();}});
 addEventListener('keyup',e=>{tang[e.key]=false;});
-addEventListener('blur',()=>{finger=null;for(const t in tang)tang[t]=false;});
+addEventListener('blur',()=>{finger=null;for(const t in tang)tang[t]=false;slappAlla();});
 
 let vaken=null;
 async function hallVaken(){try{vaken=await navigator.wakeLock.request('screen');}catch(e){}}
@@ -261,7 +317,8 @@ async function forbered(){
   try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission();}catch(e){}
   // Lås skärmen på surfplatta och telefon så att den inte vrider sig när man lutar
   if(matchMedia('(pointer:coarse)').matches){
-    try{await document.documentElement.requestFullscreen();await screen.orientation.lock(innerWidth>innerHeight?'landscape-primary':'portrait-primary');}catch(e){}
+    try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'});}catch(e){}
+    await las();
   }
   hallVaken();
 }
@@ -285,7 +342,7 @@ function omslag(){ // bilden på startsidan
   M=m;
 }
 function meny(){
-  lage='meny';$('vinst').hidden=$('nivaer').hidden=true;$('start').hidden=false;
+  lage='meny';vrid();$('vinst').hidden=$('nivaer').hidden=true;$('start').hidden=false;
   $('spela').textContent='Spela nivå '+Math.min(ANTAL,spar.klarad+1);
   $('val').replaceChildren(...VANNER.map(v=>{
     const k=document.createElement('button'),cv=document.createElement('canvas');cv.width=cv.height=300;
@@ -295,7 +352,7 @@ function meny(){
     return k;
   }));
 }
-async function starta(n){await forbered();noll=lut;borja(n);}
+function starta(n){borja(n);nyGrund();forbered();} // vänta inte på forbered, den kan dröja eller fastna
 $('spela').onclick=()=>starta(Math.min(ANTAL,spar.klarad+1));
 $('visabanor').onclick=()=>{
   $('start').hidden=true;$('nivaer').hidden=false;
@@ -306,7 +363,8 @@ $('visabanor').onclick=()=>{
 $('nasta').onclick=()=>{noll=lut;borja(niva+1);};
 $('igen').onclick=()=>{noll=lut;borja(niva);};
 $('hem').onclick=$('byt').onclick=$('tillbaka').onclick=meny;
-$('rakt').onclick=()=>{noll=lut;};
+$('rakt').onclick=nyGrund;
+$('satt').onclick=()=>{spar.styr=spar.styr==='knappar'?'luta':'knappar';spara();slappAlla();tips();nyGrund();};
 $('ljud').onclick=()=>{ljud=spar.ljud=!ljud;spara();$('ljud').textContent=ljud?'🔊':'🔇';};
 
 // ---------- Rita ----------
@@ -342,7 +400,7 @@ function storlek(){
   b.fillStyle=F[4];for(const v of vaggar){b.beginPath();b.roundRect(v[0],v[1],v[2]-v[0],v[3]-v[1],T);b.fill();}
   b.fillStyle=F[3];for(const v of vaggar){b.beginPath();b.roundRect(v[0]+.025,v[1]+.02,v[2]-v[0]-.05,v[3]-v[1]-.065,.03);b.fill();}
 }
-addEventListener('resize',storlek);
+addEventListener('resize',vrid);
 
 function ring(g,ax,ay,az,h){ // en ring på kulans yta, bara sidan som syns
   const A=[M[0]*ax+M[1]*ay+M[2]*az,M[3]*ax+M[4]*ay+M[5]*az,M[6]*ax+M[7]*ay+M[8]*az];
@@ -444,7 +502,7 @@ function rita(){
 let forra=0;
 function varv(t){
   const dt=Math.min(.04,(t-forra)/1000||0);forra=t;
-  lasStyr();steg(dt);rita();requestAnimationFrame(varv);
+  lasStyr(dt);steg(dt);rita();requestAnimationFrame(varv);
 }
 $('ljud').textContent=ljud?'🔊':'🔇';
 omslag();meny();requestAnimationFrame(varv);
