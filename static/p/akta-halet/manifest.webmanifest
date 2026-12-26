@@ -4,7 +4,7 @@
   "id": "./",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#ffe3c2",
   "theme_color": "#ffe3c2",
   "lang": "sv",
