@@ -202,7 +202,7 @@ function ritaLat(l) {
       for (const r of d.rader) {
         if (visaLage === 'allt') { s.append(versrad(r, visa)); continue; }
         const ren = r.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
-        if (ren) s.append(el('div', ren, 'vers'));
+        if (ren && !/^\(?(x\d+|\d+x)\)?$/i.test(ren)) s.append(el('div', ren, 'vers'));
       }
     }
     if (s.childNodes.length > tom) rot.append(s);
