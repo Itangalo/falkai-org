@@ -59,6 +59,7 @@ Svenska ligger i roten och engelska under `/en/`. Hela metoden, och hur den kan 
 - Ändra menyn, sidfoten eller kontaktuppgifterna: `src/_data/site.yaml`. Menyn används också av `/nav.js`, som fristående sidor (Lyssna) laddar.
 - Ny bok: en fil i `src/bocker/` med `title`, `publisher`, `meta`, `cover`, `order` och `links`, och beskrivningen som brödtext. För de engelska sidorna: `english` med `title`, `meta` och `text`, och `en` på de länkar som ska synas där. En bok utan `english` visas bara på svenska.
 - Ny länksida: `echo/prompt_links.py` i Falk AI-mappen skriver till `static/p/SLUG/` och publicerar. Handgjorda länksidor läggs också i `static/p/SLUG/`, med enkel sidhuvudlänk till startsidan (se någon befintlig sida). Lägg till adressen i `scripts/required-urls.txt`, eftersom QR-koder pekar dit.
+- Sångboken (`static/p/gitarr/`): låtarna ligger krypterade i `latar.bin`, som skapas av kommandot `gitarr` (källa i `Echo Life/gitarr/`). Repot är publikt – lägg aldrig okrypterade låttexter eller nyckeln här. (ECHO 2026-12-29)
 - Uppdatera glosorna: ändra i `static/glosor/`, committa och kör `npm run deploy`.
 - En sida byter adress: lägg in den gamla adressen i `src/_data/redirects.yaml` och behåll den i `scripts/required-urls.txt`.
 
