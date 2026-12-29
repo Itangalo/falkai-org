@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sångboken</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="En privat sångbok.">
+<meta name="theme-color" content="#fbf7f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1815" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="ikon.png">
+<link rel="icon" href="ikon.png">
+<!-- Medvetet inget manifest: dess start_url skulle tappa nyckeln när sidan läggs på hemskärmen. -->
+<style>
+:root{--bg:#fbf7f0;--kort:#fff;--text:#2b2420;--svag:#75685f;--linje:#e4dacd;--ackord:#a8431a;--knapp:#f0e7da;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#1b1815;--kort:#26211d;--text:#f1e9df;--svag:#ab9d91;--linje:#3d352e;--ackord:#ffa46b;--knapp:#332c26}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.45 system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main,.rad{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+main{padding-top:16px;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--linje);padding:calc(8px + env(safe-area-inset-top)) 0 8px}
+.rad{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rad+.rad{margin-top:8px}
+.fyll{flex:1}
+h1{font-size:26px;line-height:1.2;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{min-height:42px;min-width:42px;padding:0 12px;border:0;border-radius:10px;background:var(--knapp);cursor:pointer}
+button:disabled{opacity:.35}
+button[aria-pressed=true]{background:var(--ackord);color:var(--bg);font-weight:600}
+:focus-visible{outline:2px solid var(--ackord);outline-offset:2px}
+.grupp{display:flex;align-items:center;gap:2px}
+#ton{min-width:58px;text-align:center;line-height:1.1;font-weight:700}
+#ton small{display:block;font-weight:400;font-size:12px;color:var(--svag)}
+#sok{width:100%;height:48px;border:1px solid var(--linje);border-radius:12px;padding:0 14px;background:var(--kort)}
+ul{list-style:none;margin:12px 0 0;padding:0}
+li a{display:block;padding:12px 2px;border-bottom:1px solid var(--linje);text-decoration:none;color:inherit}
+li strong{display:block;font-size:18px}
+.svag{color:var(--svag)}
+.meta{color:var(--svag);margin:2px 0 16px}
+#lat{font-size:calc(17px*var(--skala,1))}
+section{margin:0 0 1.5em}
+h2{font-size:.8em;letter-spacing:.04em;margin:0 0 .3em;color:var(--svag);font-weight:600}
+.vers{margin:0 0 .15em}
+.ord{display:inline-flex;align-items:flex-end;vertical-align:bottom;white-space:pre}
+.bit{display:inline-flex;flex-direction:column}
+.bit b,.ruta b{color:var(--ackord);font-weight:700}
+.bit b{font-size:.92em;line-height:1.25;min-height:1.25em;padding-right:.35em}
+.bit span{line-height:1.3;min-height:1.3em}
+.takter{display:grid;grid-template-columns:repeat(4,1fr);border-left:2px solid var(--linje);margin-bottom:.4em}
+.ruta{border-right:2px solid var(--linje);min-height:2.6em;display:flex;align-items:center;justify-content:space-evenly;font-size:1.1em;background:var(--kort);margin-bottom:.3em;min-width:0}
+.ruta i{font-style:normal;color:var(--svag)}
+#dela{margin-top:40px;padding:20px;border:1px solid var(--linje);border-radius:16px;background:var(--kort);text-align:center;scroll-margin-top:130px}
+#lagen button{padding:0 10px}
+#qr{display:block;width:min(260px,100%);margin:12px auto;background:#fff;border-radius:8px}
+#las form{display:flex;gap:8px;margin-top:16px}
+#las input{flex:1;min-width:0;height:44px;border:1px solid var(--linje);border-radius:10px;padding:0 12px;background:var(--kort)}
+</style>
+</head>
+<body>
+<header id="topp" hidden>
+  <div class="rad">
+    <button id="hem" aria-label="Till låtlistan">‹ Låtar</button>
+    <span id="toppnamn"><strong>Sångboken</strong></span>
+    <span class="fyll"></span>
+    <span class="grupp" id="storlek"><button id="mindre" aria-label="Mindre text"><small>A</small></button><button id="storre" aria-label="Större text">A</button></span>
+    <button id="tilldela">QR-kod</button>
+  </div>
+  <div class="rad" id="verktyg">
+    <span class="grupp"><button id="ner" aria-label="Sänk en halvton">−</button><span id="ton" aria-live="polite"></span><button id="upp" aria-label="Höj en halvton">+</button></span>
+    <span class="grupp" id="lagen" role="group" aria-label="Visa">
+      <button data-lage="allt">Allt</button><button data-lage="text">Text</button><button data-lage="ackord">Ackord</button>
+    </span>
+  </div>
+</header>
+<main>
+  <div id="las" hidden>
+    <h1>Sångboken är låst</h1>
+    <p id="lastext">Öppna den med länken eller QR-koden du har fått. Den innehåller nyckeln.</p>
+    <form><input id="nyckel" aria-label="Länk eller nyckel" placeholder="Klistra in länken här" autocomplete="off"><button>Öppna</button></form>
+  </div>
+  <div id="lista" hidden>
+    <input id="sok" type="search" placeholder="Sök titel, artist eller år" aria-label="Sök" autocomplete="off">
+    <div class="rad" style="padding:0;margin-top:10px"><span class="svag" id="antal"></span><span class="fyll"></span>
+      <span class="grupp" id="sort" role="group" aria-label="Sortera"><button data-sort="title">Titel</button><button data-sort="artist">Artist</button></span></div>
+    <ul id="latar"></ul>
+  </div>
+  <article id="lat" hidden></article>
+  <div id="dela" hidden>
+    <strong id="delatext"></strong>
+    <img id="qr" alt="QR-kod med länk och nyckel">
+    <button id="skicka">Dela länken</button>
+    <p class="svag" style="margin-bottom:0;font-size:14px">Den som har koden kan öppna hela sångboken.</p>
+  </div>
+</main>
+<script src="qrcode.js"></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const el = (tagg, text, klass) => { const e = document.createElement(tagg); if (text != null) e.textContent = text; if (klass) e.className = klass; return e; };
+const minne = {
+  las(k) { try { return localStorage.getItem('gitarr-' + k); } catch { return null; } },
+  spara(k, v) { try { localStorage.setItem('gitarr-' + k, v); } catch {} },
+};
+
+/* ---------- Toner ---------- */
+const KORS = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const BE = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const VARDE = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+const tonvarde = (t) => (VARDE[t[0]] + (t[1] === '#' ? 1 : t[1] === 'b' ? 11 : 0)) % 12;
+const mod = (n) => ((n % 12) + 12) % 12;
+const arMoll = (a) => /^[A-G][#b]?(m(?!aj)|min)/.test(a);
+// Bara grundtonen och en eventuell bastons namn byts, resten av ackordet (m7, sus4 …) står kvar.
+function flytta(ackord, steg, be) {
+  if (!steg) return ackord;
+  const byt = (t) => (be ? BE : KORS)[mod(tonvarde(t) + steg)];
+  return ackord.replace(/^[A-G][#b]?/, byt).replace(/\/([A-G][#b]?)/, (_, t) => '/' + byt(t));
+}
+// F, Bb, Eb, Ab och Db (och deras mollparalleller) skrivs med b, övriga med #.
+const medBe = (tonart, steg) => [5, 10, 3, 8, 1].includes(mod(tonvarde(tonart) + steg + (arMoll(tonart) ? 3 : 0)));
+
+/* ---------- ChordPro ---------- */
+function tolka({ id, text }) {
+  const l = { id, delar: [] };
+  let del = null, rutnat = false;
+  const ny = (namn, r) => { del = { namn: namn || '', rader: [], rutnat: !!r }; l.delar.push(del); };
+  for (const rad of text.split('\n')) {
+    const d = rad.match(/^\{\s*([\w-]+)\s*(?::\s*(.*?))?\s*\}$/);
+    if (d) {
+      const [, namn, varde] = d;
+      if (/^start_of_/.test(namn)) { rutnat = namn === 'start_of_grid'; ny(varde, rutnat); }
+      else if (/^end_of_/.test(namn)) { rutnat = false; del = null; }
+      else l[namn] = varde;
+    } else if (rad.startsWith('#')) { /* kommentar */ }
+    else if (!rad.trim()) { if (del && !rutnat && del.rader.length && !del.namn) del = null; }
+    else { if (!del) ny(''); del.rader.push(rad); }
+  }
+  l.delar = l.delar.filter((d) => d.rader.length);
+  l.harText = l.delar.some((d) => !d.rutnat && d.rader.some((r) => r.replace(/\[[^\]]*\]/g, '').trim()));
+  l.harTakter = l.delar.some((d) => d.rutnat);
+  l.sokbart = [l.title, l.artist, l.year].join(' ').toLowerCase();
+  const forsta = l.delar.flatMap((d) => ackordI(d))[0];
+  l.tonart = l.key || forsta || 'C';
+  return l;
+}
+const ackordI = (d) => d.rader.flatMap((r) => d.rutnat ? r.split(/[\s|]+/).filter((t) => /^[A-G]/.test(t)) : [...r.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]));
+const taktrad = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((t) => t.trim().split(/\s+/).filter((x) => x && x !== '.'));
+
+/* ---------- Rita ---------- */
+// Varje ackord sitter ihop med stavelsen under. Raden bryts bara mellan ord, så ackordet följer alltid med.
+function versrad(rad, visa) {
+  const p = el('div', null, 'vers');
+  const bitar = rad.split(/\[([^\]]+)\]/);
+  if (bitar.length === 1) { p.textContent = rad; return p; }
+  let ord = null;
+  const lagg = (ackord, text) => {
+    if (!ord) { ord = el('span', null, 'ord'); p.append(ord); }
+    const b = el('span', null, 'bit');
+    b.append(el('b', ackord ? visa(ackord) : ''), el('span', text));
+    ord.append(b);
+    if (/\s$/.test(text) || !text) { ord = null; p.append(document.createElement('wbr')); }
+  };
+  for (let i = 0; i < bitar.length; i += 2) {
+    let ackord = i ? bitar[i - 1] : '';
+    const delar = bitar[i].match(/^\s+|\S+\s*/g) || [];
+    if (!delar.length && ackord) lagg(ackord, '');
+    for (const t of delar) { lagg(ackord, t); ackord = ''; }
+  }
+  return p;
+}
+function takter(rutor, visa) {
+  const g = el('div', null, 'takter');
+  for (const r of rutor) {
+    const c = el('div', null, 'ruta');
+    if (r.length) r.forEach((a) => c.append(/^[A-G]/.test(a) ? el('b', visa(a)) : el('i', a))); else c.append(el('i', '/'));
+    g.append(c);
+  }
+  return g;
+}
+function ritaLat(l) {
+  const rot = $('lat'); rot.textContent = '';
+  const be = medBe(l.tonart, steg), visa = (a) => flytta(a, steg, be);
+  rot.append(el('h1', l.title), el('p', [l.artist, l.year, l.capo && 'capo ' + l.capo].filter(Boolean).join(' · '), 'meta'));
+  const visaLage = l.harText ? lage : 'ackord';
+  if (!l.harText) rot.append(el('p', 'Texten är inte inlagd än.', 'svag'));
+  if (visaLage === 'ackord' && !l.harTakter && !l.x_bars) rot.append(el('p', 'Taktlängder saknas för låten. Varje ruta är ett ackordbyte.', 'svag'));
+  for (const d of l.delar) {
+    const s = el('section');
+    if (d.namn) s.append(el('h2', d.namn));
+    const tom = s.childNodes.length;
+    if (visaLage === 'ackord') {
+      if (l.harTakter !== d.rutnat) continue;
+      if (d.rutnat) d.rader.forEach((r) => s.append(takter(taktrad(r), visa)));
+      else {
+        const antal = Math.max(1, +l.x_bars || 1);
+        const rutor = ackordI(d).flatMap((a) => [[a], ...Array(antal - 1).fill([])]);
+        if (rutor.length) s.append(takter(rutor, visa));
+      }
+    } else {
+      if (d.rutnat) continue;
+      for (const r of d.rader) {
+        if (visaLage === 'allt') { s.append(versrad(r, visa)); continue; }
+        const ren = r.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
+        if (ren) s.append(el('div', ren, 'vers'));
+      }
+    }
+    if (s.childNodes.length > tom) rot.append(s);
+  }
+  const ton = $('ton'); ton.textContent = visa((l.tonart.match(/^[A-G][#b]?(m(?!aj))?/) || ['C'])[0]);
+  ton.append(el('small', steg ? (steg > 0 ? '+' : '−') + Math.abs(steg) : 'original'));
+  $('ner').disabled = steg <= -6; $('upp').disabled = steg >= 6;
+  document.querySelectorAll('[data-lage]').forEach((b) => { b.setAttribute('aria-pressed', b.dataset.lage === visaLage); b.disabled = !l.harText && b.dataset.lage !== 'ackord'; });
+  $('lat').style.setProperty('--skala', skala);
+}
+function ritaLista() {
+  const ord = $('sok').value.toLowerCase().split(/\s+/).filter(Boolean);
+  const andra = sortering === 'title' ? 'artist' : 'title';
+  const jfr = (a, b, k) => (a[k] || '').localeCompare(b[k] || '', 'sv');
+  const traff = latar.filter((l) => ord.every((o) => l.sokbart.includes(o))).sort((a, b) => jfr(a, b, sortering) || jfr(a, b, andra));
+  $('antal').textContent = traff.length === 1 ? '1 låt' : traff.length + ' låtar';
+  $('latar').replaceChildren(...traff.map((l) => {
+    const a = el('a'); a.href = '#' + nyckel + '/' + l.id;
+    a.append(el('strong', l[sortering] || 'Okänd'), el('span', [l[andra], l.year].filter(Boolean).join(' · '), 'svag'));
+    const li = el('li'); li.append(a); return li;
+  }));
+  document.querySelectorAll('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.sort === sortering));
+}
+function ritaDela() {
+  const lank = adress();
+  $('delatext').textContent = aktuell ? 'Öppna låten på en annan telefon' : 'Öppna sångboken på en annan telefon';
+  const q = qrcode(0, 'M'); q.addData(lank); q.make();
+  $('qr').src = q.createDataURL(8, 32);
+}
+
+/* ---------- Tillstånd ---------- */
+let latar = [], nyckel = '', aktuell = null, steg = 0, listpos = 0;
+let lage = minne.las('lage') || 'allt', sortering = minne.las('sort') || 'title', skala = +minne.las('skala') || 1;
+const hash = () => '#' + nyckel + (aktuell ? '/' + aktuell.id + (steg ? '/' + steg : '') : '');
+const adress = () => location.origin + location.pathname + hash();
+
+async function lasUpp(n, data) {
+  const ra = Uint8Array.from(atob(n.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const k = await crypto.subtle.importKey('raw', ra, 'AES-GCM', false, ['decrypt']);
+  const klar = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.slice(0, 12) }, k, data.slice(12));
+  return JSON.parse(new TextDecoder().decode(klar));
+}
+async function start() {
+  const iLank = location.hash.slice(1).split('/')[0], sparad = minne.las('nyckel');
+  const prova = [...new Set([iLank, sparad].filter(Boolean))];
+  if (!prova.length) return las();
+  let data;
+  try { const r = await fetch('latar.bin'); if (!r.ok) throw 0; data = await r.arrayBuffer(); }
+  catch { return las('Låtarna kunde inte hämtas. Kontrollera uppkopplingen och ladda om sidan.'); }
+  for (const n of prova) {
+    try { latar = (await lasUpp(n, data)).map(tolka); nyckel = n; break; } catch {}
+  }
+  if (!nyckel) return las('Nyckeln stämmer inte. Be om en ny länk eller QR-kod.');
+  minne.spara('nyckel', nyckel);
+  visaSida();
+}
+function las(text) { $('las').hidden = false; if (text) $('lastext').textContent = text; }
+function visaSida() {
+  const [, id, s] = location.hash.slice(1).split('/');
+  const forra = aktuell;
+  aktuell = latar.find((l) => l.id === id) || null;
+  const n = parseInt(s, 10);
+  steg = aktuell ? Math.max(-6, Math.min(6, Number.isNaN(n) ? +minne.las('steg-' + aktuell.id) || 0 : n)) : 0;
+  history.replaceState(null, '', hash());
+  $('las').hidden = true; $('topp').hidden = $('dela').hidden = false;
+  $('lista').hidden = !!aktuell; $('lat').hidden = $('verktyg').hidden = $('storlek').hidden = $('hem').hidden = !aktuell;
+  $('toppnamn').hidden = !!aktuell;
+  document.title = aktuell ? aktuell.title + ' – Sångboken' : 'Sångboken';
+  if (aktuell) ritaLat(aktuell); else ritaLista();
+  ritaDela();
+  if (aktuell !== forra) scrollTo(0, aktuell ? 0 : listpos);
+  hallVaken();
+}
+function transponera(d) {
+  steg = Math.max(-6, Math.min(6, steg + d));
+  minne.spara('steg-' + aktuell.id, steg);
+  history.replaceState(null, '', hash()); ritaLat(aktuell); ritaDela();
+}
+// Skärmen släcks inte medan en låt är öppen (där webbläsaren stöder det).
+let vaken = null;
+async function hallVaken() {
+  try {
+    if (aktuell && !document.hidden) { if (!vaken || vaken.released) vaken = await navigator.wakeLock.request('screen'); }
+    else if (vaken) { await vaken.release(); vaken = null; }
+  } catch {}
+}
+
+$('ner').onclick = () => transponera(-1);
+$('upp').onclick = () => transponera(1);
+$('hem').onclick = () => { location.hash = nyckel; };
+$('tilldela').onclick = () => $('dela').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+$('sok').oninput = ritaLista;
+$('latar').onclick = () => { listpos = scrollY; };
+document.querySelectorAll('[data-lage]').forEach((b) => { b.onclick = () => { lage = b.dataset.lage; minne.spara('lage', lage); ritaLat(aktuell); }; });
+document.querySelectorAll('[data-sort]').forEach((b) => { b.onclick = () => { sortering = b.dataset.sort; minne.spara('sort', sortering); ritaLista(); }; });
+const zooma = (d) => { skala = Math.round(Math.max(.7, Math.min(2, skala + d)) * 10) / 10; minne.spara('skala', skala); ritaLat(aktuell); };
+$('mindre').onclick = () => zooma(-.1); $('storre').onclick = () => zooma(.1);
+$('skicka').onclick = async () => {
+  const url = adress(), title = aktuell ? aktuell.title : 'Sångboken';
+  try {
+    if (navigator.share) await navigator.share({ title, url });
+    else { await navigator.clipboard.writeText(url); $('skicka').textContent = 'Länken är kopierad'; setTimeout(() => { $('skicka').textContent = 'Dela länken'; }, 2000); }
+  } catch {}
+};
+document.querySelector('#las form').onsubmit = (e) => {
+  e.preventDefault();
+  const v = $('nyckel').value.trim(); if (!v) return;
+  history.replaceState(null, '', '#' + v.split('#').pop()); start();
+};
+addEventListener('hashchange', () => { if (!nyckel || !latar.length) return start(); if (location.hash !== hash()) visaSida(); });
+document.addEventListener('visibilitychange', hallVaken);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+start();
+</script>
+</body>
+</html>
